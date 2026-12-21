@@ -5,17 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before opening an issue, please check the [Roadmap](https://github.com/FlashML-org/FreeToken/issues/79) and the [FAQ](https://github.com/FlashML-org/FreeToken/issues/84). If your request is already on the Roadmap, please do not open a new issue for it. Features not on the Roadmap should start as an issue, not a PR; see [CONTRIBUTING.md](https://github.com/FlashML-org/FreeToken/blob/main/CONTRIBUTING.md).
+        Features should start as an issue, not a PR; see [CONTRIBUTING.md](https://github.com/kernelrook/Kernel-inference/blob/main/CONTRIBUTING.md).
   - type: checkboxes
     id: checks
     attributes:
       label: Before you start
       options:
-        - label: I have read the [Roadmap](https://github.com/FlashML-org/FreeToken/issues/79) and this is not already planned there.
-          required: true
-        - label: I have read the [FAQ](https://github.com/FlashML-org/FreeToken/issues/84).
-          required: true
-        - label: I have searched [existing issues](https://github.com/FlashML-org/FreeToken/issues?q=is%3Aissue) and found no duplicate.
+        - label: I have searched [existing issues](https://github.com/kernelrook/Kernel-inference/issues?q=is%3Aissue) and found no duplicate.
           required: true
   - type: dropdown
     id: target

@@ -12,13 +12,13 @@
 # commit and, when given, EXPECT_COMMIT.
 #
 # Environment:
-#   NIGHTLY_REPO    repo holding the nightly release (default: FlashML-org/FreeToken)
+#   NIGHTLY_REPO    repo holding the nightly release (default: kernelrook/Kernel-inference)
 #   NIGHTLY_TAG     its tag (default: nightly)
 #   RUN_ID          nightly-wheels run id to take the artifact from instead
 #   EXPECT_COMMIT   sha prefix (7-40 hex) the pair must have been built from
 set -euo pipefail
 
-REPO="${NIGHTLY_REPO:-FlashML-org/FreeToken}"
+REPO="${NIGHTLY_REPO:-kernelrook/Kernel-inference}"
 TAG="${NIGHTLY_TAG:-nightly}"
 RUN_ID="${RUN_ID:-}"
 EXPECT="${EXPECT_COMMIT:-}"

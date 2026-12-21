@@ -1,8 +1,6 @@
 # AMD ROCm installation (WIP)
 
-AMD support is experimental and remains a work in progress. See the
-[AMD Support roadmap](https://github.com/FlashML-org/FreeToken/issues/541) for
-the current integration and qualification status.
+AMD support is experimental and remains a work in progress.
 
 ## Requirements
 
@@ -13,7 +11,7 @@ the current integration and qualification status.
 
 ## Install from source
 
-This fork runs AMD's PyTorch 2.13 / ROCm 7.14 stack on the R9700; it replaced
+Kernel-inference runs AMD's PyTorch 2.13 / ROCm 7.14 stack on the R9700; it replaced
 the PyTorch 2.11 / ROCm 7.14 stack on 2026-12-07. The upstream CUDA acceleration
 extra requires PyTorch 2.14.1. The official Torch 2.14.1 / ROCm 7.2 stack aborted
 during a bounded MXFP4 prefill test on this machine; the same source and inputs

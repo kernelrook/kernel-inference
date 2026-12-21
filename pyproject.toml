@@ -15,7 +15,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-authors = [{ name = "FlashML Team" }]
+authors = [{ name = "kernelrook" }, { name = "FlashML Team (FreeToken)" }]
 # No License:: classifier: setuptools>=77 rejects mixing one with the SPDX string above.
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -65,9 +65,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/OWNER/REPO"
-Repository = "https://github.com/OWNER/REPO"
-Issues = "https://github.com/OWNER/REPO/issues"
+Homepage = "https://github.com/kernelrook/Kernel-inference"
+Repository = "https://github.com/kernelrook/Kernel-inference"
+Issues = "https://github.com/kernelrook/Kernel-inference/issues"
 
 [project.scripts]
 ft = "freetoken.cli:main"

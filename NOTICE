@@ -1,8 +1,8 @@
-FreeToken (fork)
+Kernel-inference
 
-This product is a modified version of FreeToken by the FlashML Team
+This product is a standalone project derived from FreeToken by the FlashML Team
 (https://github.com/FlashML-org/FreeToken), licensed under the Apache License, Version 2.0.
-The files of this repository have been changed from upstream; see the README for what the fork adds.
+The files of this repository have been changed from FreeToken; see the README for what this project adds.
 
-Upstream FreeToken reuses code from SGLang, vLLM, FlashInfer, flash-linear-attention, LightLLM and
+FreeToken reuses code from SGLang, vLLM, FlashInfer, flash-linear-attention, LightLLM and
 llama.cpp (ggml, MIT License); their notices are kept in the files and license files that carry them.
