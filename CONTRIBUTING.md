@@ -4,11 +4,11 @@ Thanks for helping make Kernel-inference better. This page covers how to report 
 
 ## Getting help
 
-Report problems in the [issue tracker](https://github.com/kernelrook/Kernel-inference/issues).
+Report problems in the [issue tracker](https://github.com/kernelrook/kernel-inference/issues).
 
 ## Reporting issues
 
-1. **Search first.** Search [existing issues](https://github.com/kernelrook/Kernel-inference/issues?q=is%3Aissue); if one matches, comment there.
+1. **Search first.** Search [existing issues](https://github.com/kernelrook/kernel-inference/issues?q=is%3Aissue); if one matches, comment there.
 2. **Describe the problem clearly.** A report we cannot reproduce is a report we cannot fix. Include your hardware (GPU and VRAM, CPU, system RAM), OS, NVIDIA driver version, Kernel-inference version (`ki --version`, or the version shown in the Desktop app), the exact checkpoint (the Hugging Face or ModelScope ID, e.g. `Qwen/Qwen3.6-35B-A3B-FP8`, not just the model name), the command, and the full log, not a screenshot of the last line. Mention anything else that may matter: other GPUs in the machine, WSL, proxies.
 3. **Building from source: check against `main`.** Many problems are already fixed on `main`. Pull, rebuild, confirm the problem still happens, and include the commit you tested (`git rev-parse --short HEAD`).
 
@@ -35,7 +35,7 @@ If a PR contains AI hallucinations (code that does not do what the description s
 ## Development setup
 
 ```bash
-git clone https://github.com/kernelrook/Kernel-inference.git && cd Kernel-inference
+git clone https://github.com/kernelrook/kernel-inference.git && cd kernel-inference
 uv pip install -e ".[accel]"
 ```
 

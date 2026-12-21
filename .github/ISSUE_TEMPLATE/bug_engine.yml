@@ -5,13 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Reports missing the information below may be closed until it is provided; see [CONTRIBUTING.md](https://github.com/kernelrook/Kernel-inference/blob/main/CONTRIBUTING.md#reporting-issues).
+        Reports missing the information below may be closed until it is provided; see [CONTRIBUTING.md](https://github.com/kernelrook/kernel-inference/blob/main/CONTRIBUTING.md#reporting-issues).
   - type: checkboxes
     id: checks
     attributes:
       label: Before you start
       options:
-        - label: I have searched [existing issues](https://github.com/kernelrook/Kernel-inference/issues?q=is%3Aissue) and found no duplicate.
+        - label: I have searched [existing issues](https://github.com/kernelrook/kernel-inference/issues?q=is%3Aissue) and found no duplicate.
           required: true
         - label: I am on the latest release, or on a freshly rebuilt `main` when building from source.
           required: true

@@ -5,15 +5,15 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before opening an issue, please check the [supported models](https://github.com/kernelrook/Kernel-inference/blob/main/docs/models.md). A checkpoint listed there that fails to load is a bug: use a Bug report instead. Other checkpoints of a supported architecture usually work without changes; try them first. If the architecture is supported but a specific unlisted checkpoint or quantization fails to load, this is the right template.
+        Before opening an issue, please check the [supported models](https://github.com/kernelrook/kernel-inference/blob/main/docs/models.md). A checkpoint listed there that fails to load is a bug: use a Bug report instead. Other checkpoints of a supported architecture usually work without changes; try them first. If the architecture is supported but a specific unlisted checkpoint or quantization fails to load, this is the right template.
   - type: checkboxes
     id: checks
     attributes:
       label: Before you start
       options:
-        - label: I have checked the [supported models](https://github.com/kernelrook/Kernel-inference/blob/main/docs/models.md) and this checkpoint is not listed there. A listed checkpoint that fails is a bug; use a Bug report instead.
+        - label: I have checked the [supported models](https://github.com/kernelrook/kernel-inference/blob/main/docs/models.md) and this checkpoint is not listed there. A listed checkpoint that fails is a bug; use a Bug report instead.
           required: true
-        - label: I have searched [existing issues](https://github.com/kernelrook/Kernel-inference/issues?q=is%3Aissue) and found no duplicate.
+        - label: I have searched [existing issues](https://github.com/kernelrook/kernel-inference/issues?q=is%3Aissue) and found no duplicate.
           required: true
         - label: This is not a GGUF checkpoint.
           required: true
@@ -29,7 +29,7 @@ body:
     id: arch
     attributes:
       label: Is the model architecture already supported
-      description: Check the architecture, not the checkpoint, against the [supported models](https://github.com/kernelrook/Kernel-inference/blob/main/docs/models.md) table.
+      description: Check the architecture, not the checkpoint, against the [supported models](https://github.com/kernelrook/kernel-inference/blob/main/docs/models.md) table.
       options:
         - Yes, but this checkpoint or quantization does not load
         - No, this is a new model architecture

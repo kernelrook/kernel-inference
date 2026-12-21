@@ -26,7 +26,7 @@
 # never touches another platform's manifest.
 #
 # Environment:
-#   FREETOKEN_RELEASE_REPO     target repo, required (e.g. kernelrook/Kernel-inference)
+#   FREETOKEN_RELEASE_REPO     target repo, required (e.g. kernelrook/kernel-inference)
 #   FREETOKEN_RELEASE_TAG      release tag, required (e.g. nightly)
 #   FREETOKEN_RELEASE_ROLLING  1 = rolling-nightly mode described above (default: 0)
 #   FREETOKEN_RELEASE_COMMIT   full sha the rolling tag moves to; must match the wheel stamp

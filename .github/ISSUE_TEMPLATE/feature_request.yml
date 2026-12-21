@@ -5,13 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Features should start as an issue, not a PR; see [CONTRIBUTING.md](https://github.com/kernelrook/Kernel-inference/blob/main/CONTRIBUTING.md).
+        Features should start as an issue, not a PR; see [CONTRIBUTING.md](https://github.com/kernelrook/kernel-inference/blob/main/CONTRIBUTING.md).
   - type: checkboxes
     id: checks
     attributes:
       label: Before you start
       options:
-        - label: I have searched [existing issues](https://github.com/kernelrook/Kernel-inference/issues?q=is%3Aissue) and found no duplicate.
+        - label: I have searched [existing issues](https://github.com/kernelrook/kernel-inference/issues?q=is%3Aissue) and found no duplicate.
           required: true
   - type: dropdown
     id: target

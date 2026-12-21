@@ -11,7 +11,7 @@ AMD users: see the [AMD ROCm installation guide (WIP)](install_amd.md).
 ## Install from source
 
 ```bash
-git clone https://github.com/kernelrook/Kernel-inference.git && cd Kernel-inference
+git clone https://github.com/kernelrook/kernel-inference.git && cd kernel-inference
 uv venv && source .venv/bin/activate
 uv pip install -e ".[accel]"
 ```

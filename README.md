@@ -26,7 +26,7 @@ Kernel-inference is an edge-native Mixture-of-Experts (MoE) serving engine desig
 Build from source with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-git clone https://github.com/kernelrook/Kernel-inference.git && cd Kernel-inference
+git clone https://github.com/kernelrook/kernel-inference.git && cd kernel-inference
 uv venv && source .venv/bin/activate
 uv pip install -e ".[accel]"
 ```
