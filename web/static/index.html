@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FreeToken Console</title>
+  <link rel="icon" href="/assets/freetoken-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css?v=37">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img class="logo-img" src="/assets/freetoken-icon.svg" alt="">
+      <div>
+        <h1>FreeToken Console</h1>
+        <p class="sub" id="brand-sub">engine dashboard</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span id="engine-url" class="mono muted">looking for engine…</span>
+      <span id="engine-badge" class="badge idle">connecting…</span>
+    </div>
+  </header>
+
+  <div id="banner" class="banner hidden" hidden></div>
+
+  <nav class="tabs">
+    <button type="button" class="tab active" data-tab="dash">Dashboard</button>
+    <button type="button" class="tab" data-tab="metrics">Metrics</button>
+    <button type="button" class="tab" data-tab="play">Playground</button>
+    <button type="button" class="tab" data-tab="logs">Requests</button>
+  </nav>
+
+  <main>
+    <section id="pane-dash" class="pane active">
+      <div class="grid">
+        <div class="card">
+          <h3>Model</h3>
+          <div class="big" id="v-model">–</div>
+          <div class="small" id="v-model-meta">–</div>
+        </div>
+        <div class="card">
+          <h3>Uptime</h3>
+          <div class="big" id="v-uptime">–</div>
+          <div class="small" id="v-version">–</div>
+        </div>
+        <div class="card">
+          <h3>Throughput</h3>
+          <div class="big" id="v-decode">–</div>
+          <svg id="v-spark" class="spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="small">decode tps · prefill <span id="v-prefill">–</span> tps</div>
+        </div>
+        <div class="card">
+          <h3>Requests</h3>
+          <div class="big" id="v-req">–</div>
+          <div class="small">active <span id="v-active">–</span> · p95 <span id="v-p95">–</span> ms</div>
+        </div>
+        <div class="card">
+          <h3>GPU / VRAM</h3>
+          <div class="bar"><i id="v-vram-bar"></i></div>
+          <div class="small" id="v-vram">–</div>
+        </div>
+        <div class="card">
+          <h3>Tokens</h3>
+          <div class="small">prompt <span id="v-prompt-tok">–</span> · completion <span id="v-comp-tok">–</span></div>
+          <div class="small">ttft mean <span id="v-ttft">–</span> ms</div>
+        </div>
+        <div class="card wide">
+          <h3>KV cache</h3>
+          <div class="bar"><i id="v-kv-bar"></i></div>
+          <div class="small" id="v-kv">–</div>
+        </div>
+        <div class="card wide">
+          <h3>SWA cache</h3>
+          <div class="bar"><i id="v-swa-bar"></i></div>
+          <div class="small" id="v-swa">–</div>
+        </div>
+        <div class="card wide">
+          <h3>Mamba / GDN</h3>
+          <div class="bar"><i id="v-mamba-bar"></i></div>
+          <div class="small" id="v-mamba">–</div>
+        </div>
+        <div class="card wide">
+          <h3>Expert cache <span class="hint">allocated slots from /v1/cache/status · hit rate from /v1/stats.moe_stats</span></h3>
+          <div class="bar gpu"><i id="v-moe-bar"></i></div>
+          <div class="small" id="v-moe">–</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pane-metrics" class="pane">
+      <div class="mx-top">
+        <div class="mx-chips" id="mx-chips"></div>
+      </div>
+      <div class="mx-card place-bench">
+        <div class="mx-title">Benchmark</div>
+        <div class="place-bench-row">
+          <button type="button" id="place-bench-start">Start</button>
+          <button type="button" id="place-bench-stop" class="ghost" disabled>Stop</button>
+          <button type="button" id="mx-run-save" class="ghost" disabled>Save run</button>
+          <span id="place-bench-status" class="muted">idle · locked protocol · sequential prompts</span>
+        </div>
+        <p class="place-bench-protocol" id="place-bench-protocol">temp 0 · top_p 1 · top_k 1 · seed 0 · 16384 tok · ignore_eos · high effort · same prompt order</p>
+        <div id="place-bench-picks" class="place-bench-picks"></div>
+        <p id="place-bench-prompt" class="place-bench-prompt" hidden></p>
+      </div>
+      <div class="mx-grid">
+        <div class="mx-card span2"><div class="mx-label">Decode</div><div class="mx-value" id="mx-decode">N/A</div><div class="mx-delta na" id="mx-decode-h">N/A</div></div>
+        <div class="mx-card span2"><div class="mx-label">Prefill</div><div class="mx-value" id="mx-prefill">N/A</div><div class="mx-delta na" id="mx-prefill-h">N/A</div></div>
+        <div class="mx-card span2"><div class="mx-label">Token wall</div><div class="mx-value" id="mx-wall">N/A</div><div class="mx-delta na" id="mx-wall-h">N/A</div></div>
+        <div class="mx-card span2"><div class="mx-label">GPU cache hit</div><div class="mx-value" id="mx-hit">N/A</div><div class="mx-delta na" id="mx-hit-h">N/A</div></div>
+        <div class="mx-card span2"><div class="mx-label">PCIe exposed wait</div><div class="mx-value" id="mx-pcie">N/A</div><div class="mx-delta na" id="mx-pcie-h">N/A</div></div>
+        <div class="mx-card span2"><div class="mx-label">GPU execution</div><div class="mx-value" id="mx-gpuex">N/A</div><div class="mx-delta na" id="mx-gpuex-h">N/A</div></div>
+
+        <div class="mx-card span8">
+          <div class="mx-title"><span>Token wall-time decomposition</span><span>critical path only</span></div>
+          <div class="mx-stack" id="mx-wall-stack"></div>
+          <div class="mx-legend" id="mx-wall-legend"></div>
+          <div class="mx-two" style="margin-top:14px">
+            <div class="mx-kv"><div class="k">Copy overlap</div><div class="v na" id="mx-overlap">N/A</div></div>
+            <div class="mx-kv"><div class="k">Recoverable wait</div><div class="v na" id="mx-recover">N/A</div></div>
+          </div>
+        </div>
+        <div class="mx-card span4">
+          <div class="mx-title"><span>Where routes were served</span><span>this token / EMA</span></div>
+          <div class="mx-row"><div class="name">GPU resident</div><div class="num na" id="mx-route-gpu">N/A</div><div class="hint na" id="mx-route-gpu-h">N/A</div></div>
+          <div class="mx-row"><div class="name">PCIe fetch</div><div class="num na" id="mx-route-pcie">N/A</div><div class="hint na" id="mx-route-pcie-h">N/A</div></div>
+          <div class="mx-row"><div class="name">CPU execution</div><div class="num na" id="mx-route-cpu">N/A</div><div class="hint na" id="mx-route-cpu-h">N/A</div></div>
+          <div class="mx-row"><div class="name">NVMe fetch</div><div class="num na" id="mx-route-nvme">N/A</div><div class="hint na" id="mx-route-nvme-h">N/A</div></div>
+          <div class="mx-bar"><i id="mx-route-bar"></i></div>
+        </div>
+
+        <div class="mx-card span12">
+          <div class="mx-title"><span>Decode throughput</span><span id="mx-tps-sub">3-panel · delivered tok/s</span></div>
+          <div class="mx-kpis" id="mx-kpis">
+            <div class="mx-kpi"><div class="k">GPU hit %</div><div class="v" id="kpi-hit">N/A</div></div>
+            <div class="mx-kpi"><div class="k">GPU misses</div><div class="v" id="kpi-miss">N/A</div></div>
+            <div class="mx-kpi"><div class="k">H2D bytes</div><div class="v" id="kpi-h2d-b">N/A</div></div>
+            <div class="mx-kpi"><div class="k">H2D branch ms</div><div class="v" id="kpi-h2d-br-tot">N/A</div></div>
+            <div class="mx-kpi"><div class="k">CPU routes</div><div class="v" id="kpi-cpu-n">N/A</div></div>
+            <div class="mx-kpi"><div class="k">CPU branch ms</div><div class="v" id="kpi-cpu-br-tot">N/A</div></div>
+            <div class="mx-kpi"><div class="k">Hybrid imbalance ms</div><div class="v" id="kpi-imbalance">N/A</div></div>
+            <div class="mx-kpi"><div class="k">Evictions</div><div class="v" id="kpi-evict">N/A</div></div>
+            <div class="mx-kpi"><div class="k">Immediate refetches</div><div class="v" id="kpi-refetch">N/A</div></div>
+            <div class="mx-kpi"><div class="k">Token wall ms</div><div class="v" id="kpi-wall">N/A</div></div>
+          </div>
+          <div class="mx-chart" id="mx-chart">
+            <canvas id="mx-throughput"></canvas>
+            <div id="mx-tps-tip" hidden></div>
+          </div>
+          <div class="mx-legend" id="mx-tps-legend"></div>
+        </div>
+        <div class="mx-card span12">
+          <div class="mx-title">
+            <span>Graph series</span>
+            <span id="mx-series-sub">0 samples · copy or save for an LLM</span>
+          </div>
+          <div class="mx-series-actions">
+            <button type="button" id="mx-series-copy" class="ghost" disabled>Copy markdown</button>
+            <button type="button" id="mx-series-save" disabled>Save run</button>
+          </div>
+          <p class="mx-series-hint">One row per plotted sample (graph shows the last 80). Markdown is meant to paste into a chat.</p>
+          <div class="mx-series-wrap">
+            <table class="mx-table" id="mx-series-table">
+              <thead>
+                <tr>
+                  <th>i</th>
+                  <th>t_s</th>
+                  <th>decode_tps</th>
+                  <th>wall_ms</th>
+                  <th>gpu_hit_pct</th>
+                  <th>gpu_misses</th>
+                  <th>h2d_mb</th>
+                  <th>h2d_branch_ms</th>
+                  <th>cpu_routes</th>
+                  <th>cpu_branch_ms</th>
+                  <th>imbalance_ms</th>
+                  <th>evictions</th>
+                  <th>policy_us</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="13" class="na">Waiting for decode samples…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <textarea id="mx-series-md" class="mx-series-md" readonly spellcheck="false" aria-label="Markdown table of graph samples"></textarea>
+        </div>
+        <div class="mx-card span5">
+          <div class="mx-title"><span>Placement policy</span><span id="mx-policy-sub">N/A</span></div>
+          <div class="mx-row"><div class="name">Allocated expert slots</div><div class="num" id="mx-slots">N/A</div><div class="hint" id="mx-slots-h">N/A</div></div>
+          <div class="mx-row"><div class="name">Experts / layers</div><div class="num" id="mx-experts">N/A</div><div class="hint" id="mx-experts-h">N/A</div></div>
+          <div class="mx-row"><div class="name">Bytes / expert</div><div class="num" id="mx-slot-bytes">N/A</div><div class="hint">geometry</div></div>
+          <div class="mx-row"><div class="name">Expert requests / token</div><div class="num" id="mx-req-tok">N/A</div><div class="hint" id="mx-req-tok-h">N/A</div></div>
+          <div class="mx-row"><div class="name">Cache misses / token</div><div class="num" id="mx-miss-tok">N/A</div><div class="hint" id="mx-miss-tok-h">N/A</div></div>
+          <div class="mx-row"><div class="name">Fetches / token</div><div class="num" id="mx-fetch-tok">N/A</div><div class="hint" id="mx-fetch-tok-h">N/A</div></div>
+          <div class="mx-row"><div class="name">Evictions / token</div><div class="num" id="mx-evict-tok">N/A</div><div class="hint" id="mx-evict-tok-h">N/A</div></div>
+          <div class="mx-row"><div class="name">CPU overflow / token</div><div class="num" id="mx-reject-tok">N/A</div><div class="hint" id="mx-reject-tok-h">N/A</div></div>
+          <div class="mx-row"><div class="name">Hot-set stability</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Useful residency</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+        </div>
+
+        <div class="mx-card span4">
+          <div class="mx-title"><span>Predictor / admission quality</span><span>only when enabled</span></div>
+          <div class="mx-row"><div class="name">Prediction precision</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Prediction recall</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Prefetch usefulness</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Wasted prefetch bytes</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Admission win rate</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Policy compute</div><div class="num na" id="mx-policy-us">N/A</div><div class="hint na" id="mx-policy-us-h">N/A</div></div>
+        </div>
+        <div class="mx-card span4">
+          <div class="mx-title"><span>RAM ↔ GPU / PCIe</span><span>critical for offload</span></div>
+          <div class="mx-row"><div class="name">H2D bandwidth</div><div class="num" id="mx-h2d-bw">N/A</div><div class="hint" id="mx-h2d-bw-h">N/A</div></div>
+          <div class="mx-row"><div class="name">D2H bandwidth</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">H2D bytes / token</div><div class="num" id="mx-h2d-bytes">N/A</div><div class="hint" id="mx-h2d-bytes-h">N/A</div></div>
+          <div class="mx-row"><div class="name">Copy latency avg / p95</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Copy queue depth</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Copy overlap</div><div class="num" id="mx-xfer-overlap">N/A</div><div class="hint">CPU vs GPU-stream</div></div>
+        </div>
+        <div class="mx-card span4">
+          <div class="mx-title"><span>GPU / kernels</span><span id="mx-kernel-sub">N/A</span></div>
+          <div class="mx-row"><div class="name">SM utilization</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Tensor Core active</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Memory bandwidth</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Kernel launches / token</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Launch overhead</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Device</div><div class="num" id="mx-kernel-dev">N/A</div><div class="hint">gpus[0]</div></div>
+        </div>
+
+        <div class="mx-card span12">
+          <div class="mx-title"><span>Per-layer GPU expert-cache hit rate</span><span>this engine does not publish per-layer series</span></div>
+          <div class="mx-tabs"><div class="mx-tab active">Hit rate</div><div class="mx-tab">Fetches</div><div class="mx-tab">Evictions</div><div class="mx-tab">CPU routes</div><div class="mx-tab">Policy score</div></div>
+          <div id="mx-heatmap" class="mx-heatmap"></div>
+        </div>
+
+        <div class="mx-card span3">
+          <div class="mx-title"><span>Host RAM tier</span><span>expert store</span></div>
+          <div class="mx-row"><div class="name">Used</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Expert cache hit</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Read bandwidth</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Page faults</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-bar"><i></i></div>
+        </div>
+        <div class="mx-card span3">
+          <div class="mx-title"><span>NVMe tier</span><span>cold experts</span></div>
+          <div class="mx-row"><div class="name">Read rate</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Avg / p95 latency</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">NVMe hit</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Exposed wait</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+        </div>
+        <div class="mx-card span3">
+          <div class="mx-title"><span>CPU experts</span><span>fallback execution</span></div>
+          <div class="mx-row"><div class="name">Expert execution</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Routes on CPU</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Threadpool utilization</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">CPU queue wait</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+        </div>
+        <div class="mx-card span3">
+          <div class="mx-title"><span>GPU memory / thermals</span><span>device health</span></div>
+          <div class="mx-row"><div class="name">VRAM used</div><div class="num" id="mx-vram">N/A</div><div class="hint" id="mx-vram-h">N/A</div></div>
+          <div class="mx-row"><div class="name">Cache budget</div><div class="num" id="mx-budget">N/A</div><div class="hint">geometry</div></div>
+          <div class="mx-row"><div class="name">Power</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Temperature</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Core / memory clock</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-bar"><i id="mx-vram-bar"></i></div>
+        </div>
+
+        <div class="mx-card span6">
+          <div class="mx-title"><span>Serving / request metrics</span><span>OpenAI-compatible endpoint</span></div>
+          <div class="mx-two">
+            <div class="mx-kv"><div class="k">TTFT mean</div><div class="v" id="mx-ttft">N/A</div></div>
+            <div class="mx-kv"><div class="k">Request p95</div><div class="v" id="mx-p95">N/A</div></div>
+            <div class="mx-kv"><div class="k">Active / queued</div><div class="v" id="mx-activeq">N/A</div></div>
+            <div class="mx-kv"><div class="k">KV cache used</div><div class="v" id="mx-kv">N/A</div></div>
+            <div class="mx-kv"><div class="k">SWA cache used</div><div class="v" id="mx-swa">N/A</div></div>
+            <div class="mx-kv"><div class="k">Prompt / output tokens</div><div class="v" id="mx-tok">N/A</div></div>
+            <div class="mx-kv"><div class="k">Context utilization</div><div class="v" id="mx-ctx">N/A</div></div>
+            <div class="mx-kv"><div class="k">TPOT avg / p95</div><div class="v na">N/A</div></div>
+          </div>
+        </div>
+        <div class="mx-card span6">
+          <div class="mx-title"><span>Placement-policy internals</span><span>diagnostic state</span></div>
+          <table class="mx-table">
+            <thead><tr><th>Metric</th><th>Current</th><th>EMA</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Frequency score spread</td><td class="na">N/A</td><td class="na">N/A</td><td class="na">N/A</td></tr>
+              <tr><td>Median resident age</td><td class="na">N/A</td><td class="na">N/A</td><td class="na">N/A</td></tr>
+              <tr><td>Median evicted age</td><td class="na">N/A</td><td class="na">N/A</td><td class="na">N/A</td></tr>
+              <tr><td>Reuse distance p50 / p95</td><td class="na">N/A</td><td class="na">N/A</td><td class="na">N/A</td></tr>
+              <tr><td>Stale-resident fraction</td><td class="na">N/A</td><td class="na">N/A</td><td class="na">N/A</td></tr>
+              <tr><td>Evicted-before-reuse</td><td class="na">N/A</td><td class="na">N/A</td><td class="na">N/A</td></tr>
+              <tr><td>Immediate re-fetches</td><td class="na">N/A</td><td class="na">N/A</td><td class="na">N/A</td></tr>
+              <tr><td>Placement CPU overhead</td><td class="na">N/A</td><td class="na">N/A</td><td class="na">N/A</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mx-card span5">
+          <div class="mx-title"><span>Bottleneck attribution</span><span>estimated headroom</span></div>
+          <div class="mx-row"><div class="name">PCIe / cache misses</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">GPU compute</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">CPU fallback</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Kernel / launch overhead</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+          <div class="mx-row"><div class="name">Theoretical no-wait decode</div><div class="num na">N/A</div><div class="hint na">N/A</div></div>
+        </div>
+        <div class="mx-card span7">
+          <div class="mx-title"><span>Policy comparison</span><span>same model / prompt / seed</span></div>
+          <table class="mx-table">
+            <thead><tr><th>Policy</th><th>GPU hit</th><th>H2D MB/tok</th><th>Policy µs</th><th>Decode</th><th>Δ</th></tr></thead>
+            <tbody>
+              <tr><td id="mx-cmp-policy">N/A</td><td class="na">N/A</td><td class="na">N/A</td><td id="mx-cmp-policy-us" class="na">N/A</td><td id="mx-cmp-decode">N/A</td><td class="na">N/A</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="mx-foot">Values come from <code>/v1/stats</code> and <code>/v1/cache/status</code>. Anything this engine does not publish is N/A.</p>
+    </section>
+
+    <section id="pane-play" class="pane">
+      <div class="play-shell">
+        <div class="play-main">
+          <div id="play-stats" class="play-stats">
+            <div class="play-stat" data-stat="decode"><span class="k">decode</span> <span id="p-decode" data-live="decode">–</span> tps</div>
+            <div class="play-stat" data-stat="prefill"><span class="k">prefill</span> <span id="p-prefill" data-live="prefill">–</span> tps</div>
+            <div class="play-stat" data-stat="vram"><span class="k">vram</span> <span id="p-vram" data-live="vram">–</span></div>
+            <div class="play-stat" data-stat="kv"><span class="k">kv</span> <span id="p-kv" data-live="kv">–</span></div>
+            <div class="play-stat" data-stat="moe"><span class="k">moe slots</span> <span id="p-moe" data-live="moe">–</span></div>
+            <div class="play-stat" data-stat="active"><span class="k">active</span> <span id="p-active" data-live="active">–</span></div>
+          </div>
+          <div id="messages" class="messages"></div>
+          <p id="tok-hint" class="tok-hint">Replies render as markdown. Reasoning streams when the checkpoint exposes it.</p>
+          <form id="chat-form" class="composer" autocomplete="off">
+            <div class="composer-tools">
+              <label class="tool">
+                Effort
+                <select id="chat-effort">
+                  <option value="low">low</option>
+                  <option value="medium" selected>medium</option>
+                  <option value="high">high</option>
+                </select>
+              </label>
+              <button id="chat-new" type="button" class="ghost">New chat</button>
+            </div>
+            <div class="composer-row">
+              <textarea id="chat-input" rows="2" placeholder="Message the engine…"></textarea>
+              <button id="chat-send" type="submit">Send</button>
+              <button id="chat-stop" type="button" class="ghost hidden">Stop</button>
+            </div>
+          </form>
+        </div>
+        <aside id="play-side" class="play-side" aria-label="Sampling settings">
+          <div class="play-side-head">
+            <h3>Sampling</h3>
+            <button type="button" id="play-side-hide" class="ghost" title="Hide sampling">›</button>
+          </div>
+          <div class="play-side-body">
+            <label class="side-field">
+              Temp
+              <input id="chat-temp" type="number" min="0" max="2" step="0.05" placeholder="auto">
+            </label>
+            <label class="side-field">
+              Top P
+              <input id="chat-top-p" type="number" min="0" max="1" step="0.05" placeholder="auto">
+            </label>
+            <label class="side-field">
+              Min P
+              <input id="chat-min-p" type="number" min="0" max="1" step="0.01" placeholder="auto">
+            </label>
+            <label class="side-field">
+              Top K
+              <input id="chat-top-k" type="number" min="-1" step="1" placeholder="auto">
+            </label>
+            <label class="side-field">
+              Max tokens
+              <input id="chat-max-tok" type="number" min="1" step="1" value="4096">
+            </label>
+            <label class="side-field">
+              Presence
+              <input id="chat-presence" type="number" min="-2" max="2" step="0.05" value="0">
+            </label>
+            <label class="side-field">
+              Frequency
+              <input id="chat-freq" type="number" min="-2" max="2" step="0.05" value="0">
+            </label>
+          </div>
+        </aside>
+      </div>
+      <button type="button" id="play-side-show" class="play-side-show hidden" title="Show sampling">Sampling</button>
+    </section>
+
+    <section id="pane-logs" class="pane">
+      <div class="card">
+        <h3>Recent API requests</h3>
+        <table id="req-table">
+          <thead>
+            <tr><th>time</th><th>path</th><th>status</th><th>ms</th><th>ttft</th><th>tokens</th><th>error</th></tr>
+          </thead>
+          <tbody><tr><td colspan="7">loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js?v=76"></script>
+</body>
+</html>

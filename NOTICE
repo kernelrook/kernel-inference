@@ -1,0 +1,8 @@
+FreeToken (fork)
+
+This product is a modified version of FreeToken by the FlashML Team
+(https://github.com/FlashML-org/FreeToken), licensed under the Apache License, Version 2.0.
+The files of this repository have been changed from upstream; see the README for what the fork adds.
+
+Upstream FreeToken reuses code from SGLang, vLLM, FlashInfer, flash-linear-attention, LightLLM and
+llama.cpp (ggml, MIT License); their notices are kept in the files and license files that carry them.

@@ -1,0 +1,5 @@
+torch==2.13.0+rocm7.14.0
+torchvision==0.28.0+rocm7.14.0
+amd-torchvision-device-gfx1201==0.28.0+rocm7.14.0
+triton==3.8.0+git4cff872c.rocm7.14.0
+rocm-sdk-devel==7.14.0
