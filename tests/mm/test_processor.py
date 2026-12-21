@@ -8,16 +8,16 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.message import MMItem
-from freetoken.mm import MM_PAD_SHIFT_VALUE, mm_pad_value
-from freetoken.mm.config import MultimodalConfig
-from freetoken.mm.processor import MMProcessor, PromptReplacement, image_positions
-from freetoken.mm.processors.gemma4 import Gemma4MMProcessor, Gemma4UnifiedMMProcessor
-from freetoken.mm.processors.glm5_next import Glm5NextMMProcessor
-from freetoken.mm.processors.muse_glimmer import MuseGlimmerMMProcessor
-from freetoken.mm.processors.minimax_m3 import IMAGE_END_ID, IMAGE_START_ID, MiniMaxM3MMProcessor
-from freetoken.mm.processors.qwen_vl import QwenVLMMProcessor
-from freetoken.mm.processors.deepseek_v4 import DSV4MMProcessor
+from kernel_inference.message import MMItem
+from kernel_inference.mm import MM_PAD_SHIFT_VALUE, mm_pad_value
+from kernel_inference.mm.config import MultimodalConfig
+from kernel_inference.mm.processor import MMProcessor, PromptReplacement, image_positions
+from kernel_inference.mm.processors.gemma4 import Gemma4MMProcessor, Gemma4UnifiedMMProcessor
+from kernel_inference.mm.processors.glm5_next import Glm5NextMMProcessor
+from kernel_inference.mm.processors.muse_glimmer import MuseGlimmerMMProcessor
+from kernel_inference.mm.processors.minimax_m3 import IMAGE_END_ID, IMAGE_START_ID, MiniMaxM3MMProcessor
+from kernel_inference.mm.processors.qwen_vl import QwenVLMMProcessor
+from kernel_inference.mm.processors.deepseek_v4 import DSV4MMProcessor
 
 PLACEHOLDER = 7
 BOI, SOFT, EOI = 90, 91, 92
@@ -137,7 +137,7 @@ def test_qwen_processor_reads_config():
 
 
 def test_qwen_token_budget_and_kwargs_reach_the_image_processor():
-    from freetoken.mm.config import MultimodalConfig
+    from kernel_inference.mm.config import MultimodalConfig
 
     calls = []
 
@@ -392,8 +392,8 @@ def test_minimax_token_budget_becomes_pixel_bounds_and_the_span_gets_start_end_t
 
 
 def test_registry_resolves_by_architecture(monkeypatch):
-    import freetoken.utils
-    from freetoken.mm.processor import get_mm_processor
+    import kernel_inference.utils
+    from kernel_inference.mm.processor import get_mm_processor
 
     configs = {
         "/qwen": _hf_config(),
@@ -405,7 +405,7 @@ def test_registry_resolves_by_architecture(monkeypatch):
         "/text-only": _hf_config(vision=False),
         "/unknown-vlm": _hf_config(arch="SomeOtherForConditionalGeneration"),
     }
-    monkeypatch.setattr(freetoken.utils, "cached_load_hf_config", lambda p: configs[p])
+    monkeypatch.setattr(kernel_inference.utils, "cached_load_hf_config", lambda p: configs[p])
     assert isinstance(get_mm_processor("/qwen"), QwenVLMMProcessor)
     assert get_mm_processor("/qwen", MultimodalConfig(disabled_encoders=frozenset({"vision"}))) is None  # --mm-disable vision
     assert isinstance(get_mm_processor("/gemma"), Gemma4MMProcessor)
@@ -443,8 +443,8 @@ def _dsv4_image(width, height):
 
 
 def test_dsv4_block_length_and_hash_follow_the_insertion_offset():
-    from freetoken.models.deepseek_v4.config import IMAGE_TOKEN_ID
-    from freetoken.models.deepseek_v4.vision import build_image_block
+    from kernel_inference.models.deepseek_v4.config import IMAGE_TOKEN_ID
+    from kernel_inference.models.deepseek_v4.vision import build_image_block
 
     proc = DSV4MMProcessor(_dsv4_config(), "/nonexistent", MultimodalConfig())
     assert proc.placeholder == [IMAGE_TOKEN_ID]
@@ -467,7 +467,7 @@ def test_dsv4_block_length_and_hash_follow_the_insertion_offset():
 
 
 def test_dsv4_dummy_item_is_the_smallest_encodable_block():
-    from freetoken.models.deepseek_v4.vision import build_image_block
+    from kernel_inference.models.deepseek_v4.vision import build_image_block
 
     proc = DSV4MMProcessor(_dsv4_config(), "/nonexistent", MultimodalConfig())
     (dummy,) = proc.dummy_items(torch.bfloat16, torch.device("cpu"))
@@ -484,8 +484,8 @@ def test_a_text_only_checkpoint_config_has_no_dsv4_processor():
 
 def test_dsv4_apply_passes_each_block_the_offset_it_lands_at():
     """Only the DSV4 block depends on its position, so its own apply computes the offset."""
-    from freetoken.models.deepseek_v4.config import IMAGE_TOKEN_ID
-    from freetoken.models.deepseek_v4.vision import build_image_block
+    from kernel_inference.models.deepseek_v4.config import IMAGE_TOKEN_ID
+    from kernel_inference.models.deepseek_v4.vision import build_image_block
 
     proc = DSV4MMProcessor(_dsv4_config(), "/nonexistent", MultimodalConfig())
     buf = io.BytesIO()
@@ -508,7 +508,7 @@ def test_dsv4_apply_passes_each_block_the_offset_it_lands_at():
 
 
 def test_dsv4_image_max_tokens_lowers_the_checkpoints_block_cap():
-    from freetoken.models.deepseek_v4.vision import build_image_block
+    from kernel_inference.models.deepseek_v4.vision import build_image_block
 
     big = DSV4MMProcessor(_dsv4_config(), "/nonexistent", MultimodalConfig())
     capped = DSV4MMProcessor(_dsv4_config(), "/nonexistent", MultimodalConfig(image_max_tokens=64))

@@ -12,8 +12,8 @@ import time
 from pathlib import Path
 
 import torch
-from freetoken.core import SamplingParams
-from freetoken.llm import LLM
+from kernel_inference.core import SamplingParams
+from kernel_inference.llm import LLM
 
 PROMPT = ('A train travels 120 miles at 40 miles per hour and then 180 miles at 60 miles per hour. '
           'Explain how to calculate its average speed. Then derive a general formula for two distances '
@@ -44,43 +44,43 @@ def main():
         parser.error('Require a positive CPU thread count')
     torch.set_num_threads(args.cpu_threads)
     if args.reference:
-        import freetoken.moe.gpt_oss_predictor as predictor_module
+        import kernel_inference.moe.gpt_oss_predictor as predictor_module
         spec = importlib.util.spec_from_file_location('predictor_reference', args.reference)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         predictor_module.GptOssPredictor = module.GptOssPredictor
     if args.mode == 'shadow' and not args.reference:
-        import freetoken.moe.gpt_oss_predictor as predictor_module
+        import kernel_inference.moe.gpt_oss_predictor as predictor_module
         from gpt_oss_prediction_replay import ComputeOnlyPredictor
         predictor_module.GptOssPredictor = ComputeOnlyPredictor
     if args.mode in ('oracle', 'replay'):
-        import freetoken.moe.gpt_oss_predictor as predictor_module
+        import kernel_inference.moe.gpt_oss_predictor as predictor_module
         from gpt_oss_prediction_replay import OraclePredictor, ReplayPredictor
         cls = OraclePredictor if args.mode == 'oracle' else ReplayPredictor
         cls.trace_path = args.router_trace
         predictor_module.GptOssPredictor = cls
     source_paths = [Path(__file__), Path('benchmarks/gpt_oss_prediction_replay.py'),
-        *Path('python/freetoken/moe').glob('gpt_oss_predictor*.py'),
-        *[Path(p) for p in ('python/freetoken/moe/predictive_policy.py',
-            'python/freetoken/moe/cache_policy.py', 'python/freetoken/moe/offload_cache.py',
-            'python/freetoken/kernel/fast_index_copy.py', 'python/freetoken/kernel/csrc/jit/fast_index_copy.cuh',
-            'python/freetoken/engine/config.py','python/freetoken/engine/engine.py',
-            'python/freetoken/scheduler/scheduler.py','python/freetoken/server/args.py',
-            'python/freetoken/models/gpt_oss/model.py','python/freetoken/models/gpt_oss/moe.py',
-            'python/freetoken/models/gpt_oss/weight.py')]]
+        *Path('python/kernel_inference/moe').glob('gpt_oss_predictor*.py'),
+        *[Path(p) for p in ('python/kernel_inference/moe/predictive_policy.py',
+            'python/kernel_inference/moe/cache_policy.py', 'python/kernel_inference/moe/offload_cache.py',
+            'python/kernel_inference/kernel/fast_index_copy.py', 'python/kernel_inference/kernel/csrc/jit/fast_index_copy.cuh',
+            'python/kernel_inference/engine/config.py','python/kernel_inference/engine/engine.py',
+            'python/kernel_inference/scheduler/scheduler.py','python/kernel_inference/server/args.py',
+            'python/kernel_inference/models/gpt_oss/model.py','python/kernel_inference/models/gpt_oss/moe.py',
+            'python/kernel_inference/models/gpt_oss/weight.py')]]
     if args.reference:
         source_paths.append(Path(args.reference))
     frozen_provenance = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in source_paths}
     recorder = None
     if args.mode == 'record':
         from gpt_oss_prediction_replay import RouterRecorder
-        from freetoken.models.gpt_oss.moe import GptOssOffloadMoELayer
-        from freetoken.core import get_global_ctx
+        from kernel_inference.models.gpt_oss.moe import GptOssOffloadMoELayer
+        from kernel_inference.core import get_global_ctx
         state = torch.load(args.checkpoint, weights_only=True, map_location='cpu')
         m = state['trace_metadata']
         recorder = RouterRecorder(args.tokens - 1, m['num_layers'], m['top_k'], 'cuda')
         from gpt_oss_prediction_replay import RecordingPredictor
-        import freetoken.moe.gpt_oss_predictor as predictor_module
+        import kernel_inference.moe.gpt_oss_predictor as predictor_module
         RecordingPredictor.recorder = recorder
         predictor_module.GptOssPredictor = RecordingPredictor
         routed = GptOssOffloadMoELayer.routed_forward

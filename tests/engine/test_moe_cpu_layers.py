@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from freetoken.engine.engine import _parse_cpu_layers_spec as parse
-from freetoken.engine.engine import _resolve_cpu_layers as resolve
+from kernel_inference.engine.engine import _parse_cpu_layers_spec as parse
+from kernel_inference.engine.engine import _resolve_cpu_layers as resolve
 
 L = 40
 

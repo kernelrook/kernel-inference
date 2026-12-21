@@ -8,7 +8,7 @@ from pathlib import Path
 import torch
 from safetensors import safe_open
 
-from freetoken.moe.qwen4_predictor import Qwen4Predictor
+from kernel_inference.moe.qwen4_predictor import Qwen4Predictor
 
 
 def build(model, output):

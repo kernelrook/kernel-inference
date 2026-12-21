@@ -1,6 +1,6 @@
 """Pins for OUR divergences from the upstream-vendored KDA kernels.
 
-The vendored kernels (freetoken/kernel/fla) are tested upstream and not re-tested
+The vendored kernels (kernel_inference/kernel/fla) are tested upstream and not re-tested
 here. The eager reference replicates their exact math (safe gate ``gk =
 lower_bound * sigmoid(exp(A_log) * (g_raw + dt_bias))``, ``beta =
 sigmoid(beta_raw)``, in-loop q/k l2norm, per-channel-decayed delta rule on a
@@ -79,7 +79,7 @@ def test_fused_recurrent_serves_slot_zero():
     silently skips it (state frozen, garbage output); our vendored copy diverges
     to accept every non-negative slot (GDN-kernel parity). Same math as the
     parametrized reference test, just on slot 0."""
-    from freetoken.kernel.fla import fused_recurrent_kda
+    from kernel_inference.kernel.fla import fused_recurrent_kda
 
     T = 7
     q, k, v, g_raw, beta_raw, a_log, dt_bias = _rand_inputs(T)

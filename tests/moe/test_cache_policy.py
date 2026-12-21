@@ -27,14 +27,14 @@ from __future__ import annotations
 import pytest
 import torch
 
-from freetoken.moe.cache_policy import (
+from kernel_inference.moe.cache_policy import (
     CacheState,
     available_policies,
     create_policy,
     register_policy,
 )
-from freetoken.moe.lru_policy import LruPolicy
-from freetoken.moe.offload_cache import OffloadMoeCache
+from kernel_inference.moe.lru_policy import LruPolicy
+from kernel_inference.moe.offload_cache import OffloadMoeCache
 
 
 def _make_cache(num_layers=1, num_experts=8, cache_size=12, decode_target="gpu", **kw):
@@ -69,7 +69,7 @@ def test_create_policy_unknown_name_raises():
 
 
 def test_register_policy_adds_new_implementation():
-    from freetoken.moe.cache_policy import BasePolicy
+    from kernel_inference.moe.cache_policy import BasePolicy
 
     @register_policy("unit-test-policy")
     class _DummyPolicy(BasePolicy):

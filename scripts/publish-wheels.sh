@@ -9,7 +9,7 @@
 #   - the rolling `nightly` prerelease on this repo (FREETOKEN_RELEASE_ROLLING=1): created
 #     on first use; after every publish its notes are rewritten from the manifest and its
 #     tag is moved to FREETOKEN_RELEASE_COMMIT. Linux-only by design.
-#   - a curated channel such as FreeToken-Web's `beta` release: must already exist; only
+#   - a curated channel such as Kernel-inference-Web's `beta` release: must already exist; only
 #     the wheels and the manifest are replaced, notes and tag are left alone.
 #
 # Deletes the release's previous wheels for each platform being published, THEN
@@ -61,8 +61,8 @@ if [ "$ROLLING" = 1 ]; then
 fi
 
 shopt -s nullglob
-wheels=("$DIST"/freetoken-*.whl "$DIST"/freetoken_kernel_cache-*.whl)
-[ "${#wheels[@]}" -gt 0 ] || die "no freetoken wheels in $DIST"
+wheels=("$DIST"/kernel_inference-*.whl "$DIST"/kernel_inference_kernel_cache-*.whl)
+[ "${#wheels[@]}" -gt 0 ] || die "no kernel-inference wheels in $DIST"
 
 # Platforms covered by this publish; pruning is per-platform, so a linux-only
 # publish leaves the win_amd64 assets alone.
@@ -88,11 +88,11 @@ while IFS= read -r p; do
   for w in "${wheels[@]}"; do
     b="${w##*/}"
     case "$b" in
-      freetoken-*"$p"*.whl)
+      kernel_inference-*"$p"*.whl)
         rt_n=$((rt_n + 1))
         rt_stamp="$(grep -oE '\+g[0-9a-f]{7,}' <<<"$b" | head -1 || true)"
         ;;
-      freetoken_kernel_cache-*"$p"*.whl)
+      kernel_inference_kernel_cache-*"$p"*.whl)
         kc_n=$((kc_n + 1)); kc_b="$b"
         kc_stamp="$(grep -oE '\.g[0-9a-f]{7,}' <<<"$b" | head -1 || true)"
         ;;
@@ -135,7 +135,7 @@ existing="$(jq -r '.assets[].name' <<<"$release_json")"
 while IFS= read -r p; do
   while IFS= read -r name; do
     case "$name" in
-      freetoken-*"$p"*.whl | freetoken_kernel_cache-*"$p"*.whl)
+      kernel_inference-*"$p"*.whl | kernel_inference_kernel_cache-*"$p"*.whl)
         say "deleting old asset $name"
         gh release delete-asset "$TAG" "$name" -R "$REPO" --yes
         ;;
@@ -165,12 +165,12 @@ while IFS= read -r p; do
   rt=""; kc=""
   for w in "${wheels[@]}"; do
     case "${w##*/}" in
-      freetoken-*"$p"*.whl) rt="$w" ;;
-      freetoken_kernel_cache-*"$p"*.whl) kc="$w" ;;
+      kernel_inference-*"$p"*.whl) rt="$w" ;;
+      kernel_inference_kernel_cache-*"$p"*.whl) kc="$w" ;;
     esac
   done
   rt_name="${rt##*/}"
-  # freetoken-<version>-<python>-<abi>-<platform>.whl
+  # kernel_inference-<version>-<python>-<abi>-<platform>.whl
   version="$(cut -d- -f2 <<<"$rt_name")"
   python_tag="$(cut -d- -f3 <<<"$rt_name")"
   commit="$(grep -oE '\+g[0-9a-f]{7,}' <<<"$rt_name" | head -1 | sed 's/^+g//' || true)"
@@ -207,7 +207,7 @@ render_notes() {
   kc_name="$(jq -r .kernel_cache.name "$m")"; kc_url="$(jq -r .kernel_cache.url "$m")"
   kc_sha="$(jq -r .kernel_cache.sha256 "$m")"; kc_size="$(jq -r .kernel_cache.size "$m")"
   cat <<MD
-## FreeToken nightly (rolling)
+## Kernel-inference nightly (rolling)
 
 Automated build of \`main\`. This release is **overwritten every night**: the \`$TAG\` tag moves to the built commit and the previous wheels are deleted. Do not pin to this tag; pin to a wheel URL below, whose filename embeds the commit it was built from.
 
@@ -215,7 +215,7 @@ Automated build of \`main\`. This release is **overwritten every night**: the \`
 
 \`\`\`bash
 uv pip install \\
-  "freetoken[accel] @ $rt_url" \\
+  "kernel-inference[accel] @ $rt_url" \\
   "$kc_url"
 \`\`\`
 
@@ -232,7 +232,7 @@ $kc_sha  $kc_name
 </details>
 
 Machine-readable: \`engine-linux_x86_64.json\` next to the wheels (schema 1).
-Stable releases: [PyPI \`freetoken\`](https://pypi.org/project/freetoken/) and the \`v*\` releases here.
+Stable releases: the \`v*\` releases here.
 MD
 }
 

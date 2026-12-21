@@ -1,4 +1,4 @@
-"""Block-FP8 CPU MoE GEMV vs a float64 reference and FreeToken's Triton block-fp8 decode kernel.
+"""Block-FP8 CPU MoE GEMV vs a float64 reference and Kernel-inference's Triton block-fp8 decode kernel.
 
 Two things this is really guarding:
   * the scale is indexed [row // 128][k // 128] and *multiplies*, despite upstream naming it ``weight_scale_inv``. Inverting it, or transposing the two axes, still produces plausible-looking output.
@@ -20,10 +20,10 @@ def _nb(n: int) -> int:
 
 
 def _make_fp8_block_cache(L, E, H, I, seed=0):
-    from freetoken.kernel.aot_models import fp8_block_scale_pad
+    from kernel_inference.kernel.aot_models import fp8_block_scale_pad
 
     if torch.cuda.is_available():
-        from freetoken.kernel.pinned import alloc_pinned_tensor
+        from kernel_inference.kernel.pinned import alloc_pinned_tensor
     else:
         def alloc_pinned_tensor(*shape, dtype):
             return torch.empty(*shape, dtype=dtype)
@@ -56,8 +56,8 @@ def _make_fp8_block_cache(L, E, H, I, seed=0):
 
 
 def test_cpu_fp8_block_accepts_qwen38_padded_scale_bank():
-    from freetoken.kernel.aot_models import fp8_block_scale_pad
-    from freetoken.moe.cpu_executor import CpuMoeExecutor
+    from kernel_inference.kernel.aot_models import fp8_block_scale_pad
+    from kernel_inference.moe.cpu_executor import CpuMoeExecutor
 
     H, I = 2560, 640
     cache = _make_fp8_block_cache(1, 1, H, I)
@@ -94,10 +94,10 @@ _SUBNORMAL_CODES = [c for c in range(256) if c & 0x78 == 0]
 
 
 def _make_coded_fp8_block_cache(H, I, codes, seed=0):
-    from freetoken.kernel.aot_models import fp8_block_scale_pad
+    from kernel_inference.kernel.aot_models import fp8_block_scale_pad
 
     if torch.cuda.is_available():
-        from freetoken.kernel.pinned import alloc_pinned_tensor
+        from kernel_inference.kernel.pinned import alloc_pinned_tensor
     else:
         def alloc_pinned_tensor(*shape, dtype):
             return torch.empty(*shape, dtype=dtype)
@@ -142,7 +142,7 @@ def _reference_fp8_block_gemv(weights, scales, x):
 @pytest.mark.parametrize("codes", ["finite", "subnormal"])
 @pytest.mark.parametrize("isa", ["scalar", "avx2", "avx512"])
 def test_cpu_fp8_block_matches_float64_reference(monkeypatch, isa, codes):
-    from freetoken.moe.cpu_executor import CpuMoeExecutor
+    from kernel_inference.moe.cpu_executor import CpuMoeExecutor
 
     H, I = 259, 257  # ragged K for both GEMVs; 257 down rows exercise many reductions
     cache = _make_coded_fp8_block_cache(H, I, _FINITE_CODES if codes == "finite" else _SUBNORMAL_CODES, seed=20260904)
@@ -180,7 +180,7 @@ def test_cpu_fp8_block_matches_float64_reference(monkeypatch, isa, codes):
 
 @pytest.mark.parametrize("isa", ["scalar", "avx2", "avx512", "avx512bf16"])
 def test_cpu_fp8_block_isa_override(monkeypatch, isa):
-    from freetoken.moe.cpu_executor import CpuMoeExecutor
+    from kernel_inference.moe.cpu_executor import CpuMoeExecutor
 
     cache = _make_fp8_block_cache(1, 1, 256, 128, seed=17)
     monkeypatch.delenv("FREETOKEN_CPU_MOE_ISA", raising=False)
@@ -210,8 +210,8 @@ _ISA_TIERS = {"scalar": "scalar", "avx2": "avx2", "avx512": "avx512f"}
 @pytest.mark.parametrize("isa", list(_ISA_TIERS))
 @pytest.mark.parametrize("bs", [1, 2, 5])
 def test_cpu_fp8_block_matches_gpu_decode_kernel(bs, isa, monkeypatch):
-    from freetoken.moe.cpu_executor import CpuMoeExecutor
-    from freetoken.moe.fused_fp8_block import fused_experts_decode_fp8_block
+    from kernel_inference.moe.cpu_executor import CpuMoeExecutor
+    from kernel_inference.moe.fused_fp8_block import fused_experts_decode_fp8_block
 
     L, E, H, I, top_k = 2, 8, 256, 128, 4
     layer = 1

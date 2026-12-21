@@ -5,11 +5,11 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.core import Req, SamplingParams
-from freetoken.kvcache.linear_state_pool import LinearStatePool
-from freetoken.mm import MM_PAD_SHIFT_VALUE
-from freetoken.models.config import LinearGatedDeltaGroupConfig
-from freetoken.scheduler.cache import CacheManager
+from kernel_inference.core import Req, SamplingParams
+from kernel_inference.kvcache.linear_state_pool import LinearStatePool
+from kernel_inference.mm import MM_PAD_SHIFT_VALUE
+from kernel_inference.models.config import LinearGatedDeltaGroupConfig
+from kernel_inference.scheduler.cache import CacheManager
 
 
 def _pend(ids):

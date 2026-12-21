@@ -1,4 +1,4 @@
-"""Patch an FTW checkpoint written by an older FreeToken so the current build loads it.
+"""Patch an FTW checkpoint written by an older Kernel-inference so the current build loads it.
 
     python scripts/ftw_hotfix.py --ftw <ftw_dir> [--out <new_dir>] \
         [--repo <hf_repo_id> [--revision <rev>] | --source <local_hf_dir>] [--dry-run]
@@ -39,18 +39,18 @@ import tempfile
 
 import torch
 
-from freetoken.checkpoint.ftw import ALIGN, FORMAT_TAG, INDEX_NAME, _align_up, _dtype_of, _dtype_str, _is_nvfp4_global, _SHARD_FMT
-from freetoken.models.config import VISION_KEY_PREFIXES
-from freetoken.distributed.info import set_tp_info, try_get_tp_info
-from freetoken.engine.config import EngineConfig
-from freetoken.engine.engine import _decode_target
-from freetoken.layers import set_rope_device
-from freetoken.layers.quantization.configs.base import Stored
-from freetoken.layers.quantization.names import NameMap
-from freetoken.models import create_model
-from freetoken.models.register import get_model_spec
-from freetoken.utils.progress import byte_bar, count_bar
-from freetoken.utils.torch_utils import torch_dtype
+from kernel_inference.checkpoint.ftw import ALIGN, FORMAT_TAG, INDEX_NAME, _align_up, _dtype_of, _dtype_str, _is_nvfp4_global, _SHARD_FMT
+from kernel_inference.models.config import VISION_KEY_PREFIXES
+from kernel_inference.distributed.info import set_tp_info, try_get_tp_info
+from kernel_inference.engine.config import EngineConfig
+from kernel_inference.engine.engine import _decode_target
+from kernel_inference.layers import set_rope_device
+from kernel_inference.layers.quantization.configs.base import Stored
+from kernel_inference.layers.quantization.names import NameMap
+from kernel_inference.models import create_model
+from kernel_inference.models.register import get_model_spec
+from kernel_inference.utils.progress import byte_bar, count_bar
+from kernel_inference.utils.torch_utils import torch_dtype
 
 _ST_DTYPES = {
     "F32": torch.float32, "F16": torch.float16, "BF16": torch.bfloat16, "F8_E4M3": torch.float8_e4m3fn,
@@ -308,7 +308,7 @@ def read_tower(source: TensorSource, ftw_dir: str, checkpoint_names: list[str]) 
     """The encoder tensors as the family's encoder-only reader emits them: the tower's checkpoint tensors go into a scratch checkpoint dir next to the FTW's config files, and the reader renames and fuses them the way the converter did."""
     from safetensors.torch import save_file
 
-    from freetoken.models.weight import load_vision_weight
+    from kernel_inference.models.weight import load_vision_weight
 
     tmp = tempfile.mkdtemp(prefix="ftw-hotfix-tower-")
     try:
@@ -378,8 +378,8 @@ def validate_ftw(ftw_dir: str, index: dict, expected: dict, renames: dict[str, s
             problems.append(f"{name}: FTW dtype {e['dtype']} is not loadable as {exp[1]}")
     fp16_globals = [e["name"] for e in index["tensors"] if e["dtype"] == "float16" and _is_nvfp4_global(e["name"])]
     if fp16_globals:
-        problems.append(f"{len(fp16_globals)} NVFP4 global scale entries are fp16 (e.g. {fp16_globals[0]}) but FreeToken reads them as fp32; "
-                        "this script cannot repair that, reconvert the FTW with `ft checkpoint`")
+        problems.append(f"{len(fp16_globals)} NVFP4 global scale entries are fp16 (e.g. {fp16_globals[0]}) but Kernel-inference reads them as fp32; "
+                        "this script cannot repair that, reconvert the FTW with `ki checkpoint`")
     blocks = sorted((e["global_off"], e["global_off"] + _align_up(e["nbytes"]), e["name"]) for e in index["tensors"])
     for (_, a1, an), (b0, _, bn) in zip(blocks, blocks[1:]):
         if b0 < a1:

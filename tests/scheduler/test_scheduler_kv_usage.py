@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from freetoken.attention import AttnType
+from kernel_inference.attention import AttnType
 
 
 def test_kv_usage_pages_excludes_evictable_prefix_cache():
     # page_usage now lives on the CacheManagerLike interface (polymorphic vs DSV4); test the
     # generic formula there. The unbound method works on a duck-typed namespace.
-    from freetoken.scheduler.cache import CacheManager
+    from kernel_inference.scheduler.cache import CacheManager
 
     cache_manager = SimpleNamespace(
         num_pages=100,
@@ -28,7 +28,7 @@ def test_kv_usage_pages_excludes_evictable_prefix_cache():
 
 
 def test_swa_token_usage_counts_window_pool():
-    from freetoken.scheduler.scheduler import Scheduler
+    from kernel_inference.scheduler.scheduler import Scheduler
 
     # swa_paged model: 129-token pool -> 128 allocatable (sentinel excluded from total);
     # 64 available (free + evictable tree) -> 64 used.
@@ -75,8 +75,8 @@ def _fake_engine(swa=True, moe=True, mamba=True):
 
 
 def test_log_cache_geometry_reports_all_pools(monkeypatch):
-    import freetoken.scheduler.scheduler as sched_mod
-    from freetoken.scheduler.scheduler import Scheduler
+    import kernel_inference.scheduler.scheduler as sched_mod
+    from kernel_inference.scheduler.scheduler import Scheduler
 
     lines: list[str] = []
     monkeypatch.setattr(sched_mod.logger, "info_rank0", lines.append)
@@ -89,8 +89,8 @@ def test_log_cache_geometry_reports_all_pools(monkeypatch):
 
 
 def test_log_cache_geometry_plain_model_kv_only(monkeypatch):
-    import freetoken.scheduler.scheduler as sched_mod
-    from freetoken.scheduler.scheduler import Scheduler
+    import kernel_inference.scheduler.scheduler as sched_mod
+    from kernel_inference.scheduler.scheduler import Scheduler
 
     lines: list[str] = []
     monkeypatch.setattr(sched_mod.logger, "info_rank0", lines.append)

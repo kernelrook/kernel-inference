@@ -17,9 +17,9 @@ _PY = os.path.join(_ROOT, "python")
 if _PY not in sys.path:
     sys.path.insert(0, _PY)
 
-from freetoken.message import UserReply  # noqa: E402
-from freetoken.server import api_server, request_ring  # noqa: E402
-from freetoken.server.generation import (  # noqa: E402
+from kernel_inference.message import UserReply  # noqa: E402
+from kernel_inference.server import api_server, request_ring  # noqa: E402
+from kernel_inference.server.generation import (  # noqa: E402
     GenDone,
     GenSpec,
     generate_events,
@@ -93,7 +93,7 @@ def _last_row() -> dict:
 
 @pytest.mark.parametrize("pools, expected", [(None, 1), ({"page_size": 64}, 64)])
 def test_stats_reports_backend_page_size(pools, expected):
-    from freetoken.server.stats import StatsTracker, build_stats
+    from kernel_inference.server.stats import StatsTracker, build_stats
 
     tracker = StatsTracker()
     tracker.kv_total_pages = 130

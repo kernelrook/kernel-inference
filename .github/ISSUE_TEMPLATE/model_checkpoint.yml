@@ -1,5 +1,5 @@
 name: Support Model Checkpoint
-description: A checkpoint FreeToken cannot load, whether a new model architecture or an unsupported checkpoint or quantization of a supported one.
+description: A checkpoint Kernel-inference cannot load, whether a new model architecture or an unsupported checkpoint or quantization of a supported one.
 labels: ["new-model"]
 body:
   - type: markdown

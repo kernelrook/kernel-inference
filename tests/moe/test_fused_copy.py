@@ -10,7 +10,7 @@ import time
 import pytest
 import torch
 
-from freetoken.moe.offload_cache import _BANK_SCHEMAS, OffloadMoeCache
+from kernel_inference.moe.offload_cache import _BANK_SCHEMAS, OffloadMoeCache
 
 CUDA = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
@@ -81,7 +81,7 @@ def test_fused_copy_matches_per_bank(num_indices):
 @CUDA
 @pytest.mark.parametrize('num_indices', [0, 1, 4])
 def test_mixed_copy_uses_confirmed_staging_and_demand_sources(num_indices):
-    from freetoken.kernel.fast_index_copy import fast_index_copy_mixed_jit
+    from kernel_inference.kernel.fast_index_copy import fast_index_copy_mixed_jit
     cache = _build_cache(1,8,12)
     ids = torch.arange(8,device='cuda',dtype=torch.int32)
     stages = torch.full((8,),-1,device='cuda',dtype=torch.int32)
@@ -106,8 +106,8 @@ def test_mixed_copy_uses_confirmed_staging_and_demand_sources(num_indices):
         assert not target[num_indices:8].any()
 def test_fused_copy_identity_rows_and_wait_flag():
     # without src_indices row i copies source row i; with wait_flag the copy holds until the flag is set (the locked-layer staging)
-    from freetoken.kernel.fast_index_copy import fast_index_copy_multi_jit
-    from freetoken.kernel.pinned import alloc_pinned_tensor, device_ptr
+    from kernel_inference.kernel.fast_index_copy import fast_index_copy_multi_jit
+    from kernel_inference.kernel.pinned import alloc_pinned_tensor, device_ptr
 
     dev = torch.device("cuda")
     feats = [512, 256]

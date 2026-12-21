@@ -28,7 +28,7 @@ def reference(scores, bias, topk, score_func, normalize, route_scale):
 @pytest.mark.parametrize("normalize", [True, False])
 @pytest.mark.parametrize("T", [1, 3, 300])
 def test_router_select_matches_torch(score_func, normalize, T):
-    from freetoken.kernel.triton.dsv4.router import router_select
+    from kernel_inference.kernel.triton.dsv4.router import router_select
 
     g = torch.Generator(device="cpu").manual_seed(T)
     E, K = 384, 6
@@ -44,7 +44,7 @@ def test_router_select_matches_torch(score_func, normalize, T):
 
 
 def test_router_select_breaks_ties_toward_the_lowest_expert():
-    from freetoken.kernel.triton.dsv4.router import router_select
+    from kernel_inference.kernel.triton.dsv4.router import router_select
 
     scores = torch.zeros(1, 384, device="cuda")  # every expert ties
     bias = torch.zeros(384, device="cuda")

@@ -1,4 +1,4 @@
-"""Compare the tokenizer FreeToken builds from a GGUF with the model's own HF tokenizer.
+"""Compare the tokenizer Kernel-inference builds from a GGUF with the model's own HF tokenizer.
 
     python scripts/gguf_check/tok_compare.py <gguf> <HF model dir or tokenizer.json> [--combos 20000]
 
@@ -65,8 +65,8 @@ def main() -> int:
 
     from tokenizers import Tokenizer
 
-    from freetoken.models.gguf.reader import load_gguf_metadata
-    from freetoken.models.gguf.tokenizer import load_gguf_tokenizer
+    from kernel_inference.models.gguf.reader import load_gguf_metadata
+    from kernel_inference.models.gguf.tokenizer import load_gguf_tokenizer
 
     hf = Tokenizer.from_file(os.path.join(args.hf, "tokenizer.json") if os.path.isdir(args.hf) else args.hf)
     ours = load_gguf_tokenizer(args.gguf).backend_tokenizer

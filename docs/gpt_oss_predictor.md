@@ -10,12 +10,12 @@ GPT-OSS 20B selects four of 32 experts; metadata supplies these dimensions.
 ## Configuration
 
 `--moe-cache-policy predictive` selects the experimental staging path through
-FreeToken's existing policy registry. `--moe-predictor-base-policy lru|exp-score`
+Kernel-inference's existing policy registry. `--moe-predictor-base-policy lru|exp-score`
 independently chooses persistent eviction. This selector introduces no new
 victim-selection algorithm: real demand still uses the base policy.
 
 ```bash
-uv run --no-sync ft serve --model /path/to/models/gpt-oss-20b \
+uv run --no-sync ki serve --model /path/to/models/gpt-oss-20b \
   --attention-backend triton --disable-moe-prefill-overlap \
   --max-running-requests 1 --graph 1 --num-tokens 4096 \
   --moe-strategy offload --moe-cache-size 68 --moe-cache-policy predictive \

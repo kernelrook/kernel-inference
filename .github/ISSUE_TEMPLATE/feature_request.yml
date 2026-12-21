@@ -27,7 +27,7 @@ body:
     id: problem
     attributes:
       label: What problem does this solve
-      description: The use case, and why current FreeToken does not cover it.
+      description: The use case, and why current Kernel-inference does not cover it.
     validations:
       required: true
   - type: textarea

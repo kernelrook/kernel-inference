@@ -63,6 +63,6 @@ def install_hooks(llm_class, sampler_class, output, max_bytes=512 << 20):
 
 
 def install():
-    from freetoken.engine.sample import Sampler
-    from freetoken.llm import LLM
+    from kernel_inference.engine.sample import Sampler
+    from kernel_inference.llm import LLM
     install_hooks(LLM, Sampler, os.environ["RESEARCH_CAPTURE_MANIFEST"])

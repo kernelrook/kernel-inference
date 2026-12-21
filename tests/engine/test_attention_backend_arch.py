@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.utils import arch
+from kernel_inference.utils import arch
 
 
 @pytest.mark.parametrize(
@@ -38,8 +38,8 @@ def test_arch_helper_semantics(monkeypatch, cc, sm90_sup, sm100_sup, sm90_fam, s
 
 
 def _engine_config(**overrides):
-    from freetoken.distributed import DistributedInfo
-    from freetoken.engine.config import EngineConfig
+    from kernel_inference.distributed import DistributedInfo
+    from kernel_inference.engine.config import EngineConfig
 
     config = EngineConfig(
         model_path="/tmp/freetoken-test-model",
@@ -62,7 +62,7 @@ def _engine_config(**overrides):
 
 
 def _patch_env(monkeypatch, *, major, flashinfer=True, sgl=True):
-    from freetoken.engine import engine
+    from kernel_inference.engine import engine
 
     monkeypatch.setattr(engine, "is_sm100_family", lambda: major == 10)
     monkeypatch.setattr(engine, "is_sm90_family", lambda: major == 9)
@@ -83,7 +83,7 @@ def _patch_env(monkeypatch, *, major, flashinfer=True, sgl=True):
     ],
 )
 def test_auto_backend_selection_by_arch(monkeypatch, major, flashinfer, sgl, expected):
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch, major=major, flashinfer=flashinfer, sgl=sgl)
     config = _engine_config(attention_backend="auto")
@@ -92,7 +92,7 @@ def test_auto_backend_selection_by_arch(monkeypatch, major, flashinfer, sgl, exp
 
 
 def test_explicit_trtllm_rejected_outside_sm100_family(monkeypatch):
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch, major=12)
     config = _engine_config(attention_backend="trtllm")
@@ -101,7 +101,7 @@ def test_explicit_trtllm_rejected_outside_sm100_family(monkeypatch):
 
 
 def test_explicit_trtllm_allowed_on_sm100_family(monkeypatch):
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch, major=10)
     config = _engine_config(attention_backend="trtllm")
@@ -111,7 +111,7 @@ def test_explicit_trtllm_allowed_on_sm100_family(monkeypatch):
 
 
 def test_fa_backend_rejects_cc12(monkeypatch):
-    from freetoken.attention.fa import FlashAttentionBackend
+    from kernel_inference.attention.fa import FlashAttentionBackend
 
     monkeypatch.setattr(arch, "_get_torch_cuda_version", lambda: (12, 0))
     with pytest.raises(RuntimeError, match="12.x"):
@@ -122,8 +122,8 @@ def test_fa_backend_rejects_cc12(monkeypatch):
 def test_rocm_attention_selection_avoids_cuda_packages(monkeypatch, requested):
     import builtins
 
-    from freetoken.engine import engine
-    from freetoken.kernel import backend
+    from kernel_inference.engine import engine
+    from kernel_inference.kernel import backend
 
     real_import = builtins.__import__
 

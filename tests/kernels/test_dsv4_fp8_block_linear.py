@@ -56,7 +56,7 @@ def linear_reference(x: torch.Tensor, w_fp8: torch.Tensor, w_scale: torch.Tensor
 @pytest.mark.parametrize("block", [32, 128])
 @pytest.mark.parametrize("m", [1, 2, 5, 8, 9, 64])
 def test_block_fp8_linear_matches_reference(block: int, m: int):
-    from freetoken.kernel.triton.dsv4.fp8_linear import block_fp8_linear
+    from kernel_inference.kernel.triton.dsv4.fp8_linear import block_fp8_linear
 
     torch.manual_seed(0)
     # K // block = 5 slabs exercises the GEMV split that must divide the slab count; N spans two GEMM N-tiles
@@ -71,7 +71,7 @@ def test_block_fp8_linear_matches_reference(block: int, m: int):
 
 
 def test_block_argument_must_match_the_scale_shape():
-    from freetoken.kernel.triton.dsv4.fp8_linear import block_fp8_linear
+    from kernel_inference.kernel.triton.dsv4.fp8_linear import block_fp8_linear
 
     x = torch.randn(4, 256, device="cuda", dtype=torch.bfloat16)
     w_fp8, w_scale = quantize_weight(torch.randn(256, 256, device="cuda", dtype=torch.bfloat16), 32)
@@ -83,7 +83,7 @@ def test_block_argument_must_match_the_scale_shape():
 def test_grouped_w8a16_gemv_matches_the_dequantized_einsum(block):
     """``wo_a`` at decode: the fp8 payload dequantized in-kernel against a bf16 activation must equal
     the reference's bf16 einsum over the dequantized weight (fp32 accumulation, order aside)."""
-    from freetoken.kernel.triton.dsv4.fp8_linear import dequant_block_fp8, grouped_w8a16_gemv
+    from kernel_inference.kernel.triton.dsv4.fp8_linear import dequant_block_fp8, grouped_w8a16_gemv
 
     G, r, d = 4, 256, 1024
     torch.manual_seed(block)
@@ -105,8 +105,8 @@ def test_grouped_w8a16_gemv_matches_the_dequantized_einsum(block):
 def test_rows_invariant_gemv_gives_every_row_its_one_row_bits(n, k):
     """``rows_invariant()``: a verify step's rows share GEMV launches (``ROWS_GEMV_M`` rows each, so 12 rows cross a
     launch boundary), and every row must come out bit-identical to the one-row decode GEMV."""
-    from freetoken.kernel.triton.dsv4.fp8_linear import ROWS_GEMV_M, block_fp8_linear, grouped_w8a16_gemv
-    from freetoken.kernel.triton.dsv4.rows import rows_invariant
+    from kernel_inference.kernel.triton.dsv4.fp8_linear import ROWS_GEMV_M, block_fp8_linear, grouped_w8a16_gemv
+    from kernel_inference.kernel.triton.dsv4.rows import rows_invariant
 
     torch.manual_seed(n)
     block = 32
@@ -134,8 +134,8 @@ def test_big_prefill_chunk_rows_get_the_bits_of_piece_sized_chunks():
 
     import torch.nn.functional as F
 
-    from freetoken.kernel.triton.dsv4.rows import PREFILL_PIECE_ROWS, in_row_pieces
-    from freetoken.layers.quantization.linear.unquantized import TorchLinearKernel
+    from kernel_inference.kernel.triton.dsv4.rows import PREFILL_PIECE_ROWS, in_row_pieces
+    from kernel_inference.layers.quantization.linear.unquantized import TorchLinearKernel
 
     torch.manual_seed(0)
     rows, k, n = 2 * PREFILL_PIECE_ROWS - 77, 4096, 1024  # a full piece and a partial one, like a 4019-token prompt

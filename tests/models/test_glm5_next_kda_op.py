@@ -19,7 +19,7 @@ pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUD
 
 @pytest.fixture(autouse=True)
 def _single_rank_tp():
-    from freetoken.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)
@@ -30,7 +30,7 @@ LOWER_BOUND = -5.0
 
 
 def _make_args():
-    from freetoken.models.glm5_next.args import Glm5NextArgs
+    from kernel_inference.models.glm5_next.args import Glm5NextArgs
 
     n_layers = 2
     return Glm5NextArgs(
@@ -51,7 +51,7 @@ def _make_args():
 
 
 def _make_op(seed=0):
-    from freetoken.models.glm5_next.kda import Glm5NextKDA
+    from kernel_inference.models.glm5_next.kda import Glm5NextKDA
 
     cfg = SimpleNamespace(glm5_args=_make_args(), attn_quant="none", quant=None)
     op = Glm5NextKDA(cfg, layer_id=0)
@@ -69,8 +69,8 @@ def _make_op(seed=0):
 
 
 def _make_pool(num_slots=4):
-    from freetoken.kvcache.linear_state_pool import LinearStatePool
-    from freetoken.models.config import LinearGatedDeltaGroupConfig
+    from kernel_inference.kvcache.linear_state_pool import LinearStatePool
+    from kernel_inference.models.config import LinearGatedDeltaGroupConfig
 
     group = LinearGatedDeltaGroupConfig(
         name="linear", layer_ids=(0,),
@@ -86,7 +86,7 @@ def _make_pool(num_slots=4):
 def _patch_ctx(monkeypatch, pool, batch):
     ctx = SimpleNamespace(batch=batch, linear_state_pool=pool)
     monkeypatch.setattr(
-        "freetoken.models.glm5_next.kda.get_global_ctx", lambda: ctx
+        "kernel_inference.models.glm5_next.kda.get_global_ctx", lambda: ctx
     )
 
 
@@ -146,7 +146,7 @@ def _reference_forward(op, x_seq, conv_ctx=None, h0=None):
 
 
 def _fla(cu, indices, has_init=None, fresh=None):
-    from freetoken.attention.linear import FLAMetadata
+    from kernel_inference.attention.linear import FLAMetadata
 
     return FLAMetadata(
         cu_seqlens=cu, cache_indices=indices,

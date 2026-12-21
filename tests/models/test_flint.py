@@ -10,13 +10,13 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-from freetoken.models.flint.config import parse_config
-from freetoken.models.flint.moe import FlintMoE
+from kernel_inference.models.flint.config import parse_config
+from kernel_inference.models.flint.moe import FlintMoE
 
 
 @pytest.fixture(autouse=True)
 def _single_rank(monkeypatch):
-    from freetoken.distributed import info
+    from kernel_inference.distributed import info
     monkeypatch.setattr(info, "_TP_INFO", info.DistributedInfo(rank=0, size=1))
 
 
@@ -37,7 +37,7 @@ def _hf(**overrides):
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="fused CUDA router")
 @pytest.mark.parametrize("renormalize", [False, True])
 def test_sigmoid_routing_bias_affects_selection_only(renormalize):
-    from freetoken.layers import LinearReplicated
+    from kernel_inference.layers import LinearReplicated
     torch.manual_seed(42)
     block = FlintMoE.__new__(FlintMoE)
     block.top_k, block.renormalize = 6, renormalize
@@ -59,7 +59,7 @@ def test_sigmoid_routing_bias_affects_selection_only(renormalize):
 
 def test_weight_reader_merges_cross_shard_projections_and_preserves_sinks(tmp_path):
     from safetensors.torch import save_file
-    from freetoken.models.flint.weight import iter_weights
+    from kernel_inference.models.flint.weight import iter_weights
     hf = _hf()
     (tmp_path / "config.json").write_text(json.dumps(vars(hf)))
     q = torch.randn(512, 64, dtype=torch.bfloat16)
@@ -77,23 +77,23 @@ def test_weight_reader_merges_cross_shard_projections_and_preserves_sinks(tmp_pa
 
 
 def test_gguf_explicit_end_of_generation_ids_are_not_lost():
-    from freetoken.models.gguf.tokenizer import gguf_eos_token_ids
+    from kernel_inference.models.gguf.tokenizer import gguf_eos_token_ids
     tokens = ["x"] * 19
     for i, token in [(1, "<|end_of_text|>"), (3, "<|user|>"), (5, "<|observation|>"), (18, "<|developer|>")]:
         tokens[i] = token
     meta = {"tokenizer.ggml.tokens": tokens, "tokenizer.ggml.eos_token_id": 1,
             "tokenizer.ggml.eog_token_ids": [1, 3, 5, 18]}
-    with patch("freetoken.models.gguf.tokenizer.load_gguf_metadata", return_value=meta):
+    with patch("kernel_inference.models.gguf.tokenizer.load_gguf_metadata", return_value=meta):
         assert gguf_eos_token_ids("test.gguf") == {1, 3, 5, 18}
 
 
 @pytest.mark.needs_weights
 def test_official_gguf_matches_hf_tokenizer_and_config():
     from transformers import AutoTokenizer
-    from freetoken.models.gguf.config import build_gguf_shim
-    from freetoken.models.gguf.tokenizer import load_gguf_tokenizer, gguf_eos_token_ids
-    from freetoken.models.flint.gguf import parse_gguf_config
-    from freetoken.utils import cached_load_hf_config
+    from kernel_inference.models.gguf.config import build_gguf_shim
+    from kernel_inference.models.gguf.tokenizer import load_gguf_tokenizer, gguf_eos_token_ids
+    from kernel_inference.models.flint.gguf import parse_gguf_config
+    from kernel_inference.utils import cached_load_hf_config
     gguf_path = os.environ.get("FREETOKEN_FLINT_GGUF")
     hf_path = os.environ.get("FREETOKEN_FLINT_MODEL")
     if not gguf_path or not hf_path:

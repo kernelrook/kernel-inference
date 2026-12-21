@@ -16,10 +16,10 @@ from unittest.mock import patch
 
 import pytest
 
-from freetoken.models.register import _MODEL_REGISTRY
-from freetoken.server.args import parse_args
-from freetoken.server.function_call_parser import FunctionCallParser
-from freetoken.server.reasoning_parser import ReasoningParser
+from kernel_inference.models.register import _MODEL_REGISTRY
+from kernel_inference.server.args import parse_args
+from kernel_inference.server.function_call_parser import FunctionCallParser
+from kernel_inference.server.reasoning_parser import ReasoningParser
 
 ARCHITECTURES = sorted(_MODEL_REGISTRY)
 
@@ -54,7 +54,7 @@ class _Config:
 def _inferred(architecture: str) -> tuple[str, str | None]:
     """(tool_call_parser, reasoning_parser) that `auto` picks for this architecture."""
     config = _Config({"architectures": [architecture], "torch_dtype": "bfloat16"})
-    with patch("freetoken.utils.cached_load_hf_config", lambda _path: config):
+    with patch("kernel_inference.utils.cached_load_hf_config", lambda _path: config):
         args, _run_shell = parse_args(["--model", ANON_PATH])
     return args.tool_call_parser, args.reasoning_parser
 
@@ -98,7 +98,7 @@ def test_deepseek_v41_is_not_shadowed_by_the_v4_branch():
 
 def test_an_explicit_choice_beats_inference():
     config = _Config({"architectures": ["DeepseekV4ForCausalLM"], "torch_dtype": "bfloat16"})
-    with patch("freetoken.utils.cached_load_hf_config", lambda _path: config):
+    with patch("kernel_inference.utils.cached_load_hf_config", lambda _path: config):
         off, _ = parse_args(["--model", ANON_PATH, "--reasoning-parser", "off"])
         pinned, _ = parse_args(["--model", ANON_PATH, "--reasoning-parser", "qwen3"])
     assert off.reasoning_parser is None

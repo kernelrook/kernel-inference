@@ -5,7 +5,7 @@ from unittest.mock import mock_open, patch
 
 import pytest
 
-from freetoken.engine.engine import _nvme_ram_slots
+from kernel_inference.engine.engine import _nvme_ram_slots
 
 GIB = 2**30
 SLOT = 18 * 2**20

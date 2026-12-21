@@ -17,10 +17,10 @@ import numpy as np
 import pytest
 import torch
 
-from freetoken.attention.linear import FLAMetadata
-from freetoken.models.config import ModelConfig
-from freetoken.models.qwen4_exp.config import parse_config
-from freetoken.models.qwen4_exp.ple import (
+from kernel_inference.attention.linear import FLAMetadata
+from kernel_inference.models.config import ModelConfig
+from kernel_inference.models.qwen4_exp.config import parse_config
+from kernel_inference.models.qwen4_exp.ple import (
     GpuResidentTable,
     PinnedUVATable,
     PLELayer,
@@ -57,7 +57,7 @@ def _padded_vocab(args) -> int:
 
 
 def _make_layer(config, *, device="cpu", dtype=torch.float32, rows=None, seed=3, table=None):
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     args = config.qwen4_args
     rows = _padded_vocab(args) if rows is None else rows
@@ -180,7 +180,7 @@ def test_decode_hash_matches_prefill_hash():
 
 
 def _pinned_bank(rows: int, dim: int, dtype: torch.dtype, seed: int = 11):
-    from freetoken.moe.host_banks import HostBank
+    from kernel_inference.moe.host_banks import HostBank
 
     gen = torch.Generator().manual_seed(seed)
     bank = HostBank((rows, dim), dtype)
@@ -232,7 +232,7 @@ def test_pinned_uva_zeroes_out_of_range_ids():
 def test_pinned_uva_real_table():
     """The real 47.7 GiB FP8 table: sampled rows equal the checkpoint bytes dequantized on CPU."""
     import safetensors
-    from freetoken.models.qwen4_exp.weight import _PLE_SHARD_RE, _ple_table_files, load_ple_table
+    from kernel_inference.models.qwen4_exp.weight import _PLE_SHARD_RE, _ple_table_files, load_ple_table
 
     path = os.environ["FREETOKEN_QWEN4EXP_MODEL"]
     with open(os.path.join(path, "config.json"), encoding="utf-8") as fh:
@@ -360,7 +360,7 @@ def test_chunked_prefill_matches_one_shot(cuts):
 
 
 def _state_pool(config, num_slots=8):
-    from freetoken.kvcache.linear_state_pool import LinearStatePool
+    from kernel_inference.kvcache.linear_state_pool import LinearStatePool
 
     return LinearStatePool(
         config.linear_attention_group(), num_slots, torch.float32,
@@ -370,7 +370,7 @@ def _state_pool(config, num_slots=8):
 
 def _track_batch(req, tokens, pool):
     """Prefill batch whose FLAMetadata carries the hybrid-radix track indices for ``req``."""
-    from freetoken.attention.linear import build_fla_metadata
+    from kernel_inference.attention.linear import build_fla_metadata
 
     batch = _fake_batch([req], decode=False, input_ids=tokens)
     batch.fla_metadata = build_fla_metadata(batch, torch.device("cpu"), pool)
@@ -391,7 +391,7 @@ def _no_eos_tokens(n, start=0):
 
 def test_track_snapshot_equals_a_prefill_stopped_at_the_boundary():
     """The snapshot in the donated slot equals the state a prefill truncated at the boundary leaves."""
-    from freetoken.kernel.fla.chunk import CHUNK_SIZE
+    from kernel_inference.kernel.fla.chunk import CHUNK_SIZE
 
     torch.manual_seed(17)
     config = _config()
@@ -420,7 +420,7 @@ def test_track_snapshot_equals_a_prefill_stopped_at_the_boundary():
 
 def test_prefix_hit_matches_the_uncached_run():
     """A prefix hit that COW-restores the donated snapshot reproduces the tail of an uncached prefill."""
-    from freetoken.kernel.fla.chunk import CHUNK_SIZE
+    from kernel_inference.kernel.fla.chunk import CHUNK_SIZE
 
     torch.manual_seed(18)
     config = _config()
@@ -577,7 +577,7 @@ def _req(table_idx, cached_len, host_ids, extend_len=1):
 
 def test_commit_writes_the_track_slot_at_the_boundary():
     """The donated snapshot must carry the context AT the xCHUNK boundary, not the chunk end."""
-    from freetoken.kernel.fla.chunk import CHUNK_SIZE
+    from kernel_inference.kernel.fla.chunk import CHUNK_SIZE
 
     args = _config().qwen4_args
     eos = args.ngram_boundary_token_id
@@ -627,10 +627,10 @@ def test_context_matches_the_token_history_across_chunks_and_decode():
 @pytest.mark.parametrize("accepted", [(1, 4), (2, 1), (4, 3)])
 def test_verify_commit_matches_stepwise_decode(accepted):
     """A verify forward over k+1 rows per request leaves the PLE state as it was; committing n rows leaves the conv history and n-gram context of n decode steps, and every row's conv output is its decode step's, bitwise."""
-    from freetoken.attention.linear import FLAMetadata
-    from freetoken.core import Batch, Req, SamplingParams
-    from freetoken.kvcache.linear_state_pool import LinearStatePool
-    from freetoken.models.qwen4_exp.config import PLE_CONV_STATE, PLE_NGRAM_STATE
+    from kernel_inference.attention.linear import FLAMetadata
+    from kernel_inference.core import Batch, Req, SamplingParams
+    from kernel_inference.kvcache.linear_state_pool import LinearStatePool
+    from kernel_inference.models.qwen4_exp.config import PLE_CONV_STATE, PLE_NGRAM_STATE
 
     torch.manual_seed(19)
     config = _config()

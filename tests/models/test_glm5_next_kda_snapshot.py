@@ -34,7 +34,7 @@ CHUNK = 64
 
 @pytest.fixture(autouse=True)
 def _single_rank_tp():
-    from freetoken.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)
@@ -56,7 +56,7 @@ def _prefill(op, pool, monkeypatch, x, slot, t0=0, has_init=False, track=None):
 
 
 def test_snapshot_restore_roundtrip(monkeypatch):
-    from freetoken.kernel.fla.index import prepare_chunk_offsets
+    from kernel_inference.kernel.fla.index import prepare_chunk_offsets
 
     op = _make_op(seed=5)
     pool = _make_pool(num_slots=6)

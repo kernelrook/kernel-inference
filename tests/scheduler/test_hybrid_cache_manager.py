@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import torch
 
-from freetoken.core import Req, SamplingParams
-from freetoken.kvcache.linear_state_pool import LinearStatePool
-from freetoken.models.config import LinearGatedDeltaGroupConfig
-from freetoken.scheduler.cache import CacheManager
+from kernel_inference.core import Req, SamplingParams
+from kernel_inference.kvcache.linear_state_pool import LinearStatePool
+from kernel_inference.models.config import LinearGatedDeltaGroupConfig
+from kernel_inference.scheduler.cache import CacheManager
 
 
 def _pool(num_slots=16):
@@ -118,9 +118,9 @@ def test_rebuild_reclaims_donated_gdn_slots():
 
 def test_prefill_chunk_ends_on_a_page_boundary():
     """A hybrid chunk must end page-aligned: the snapshot commit skips any other boundary."""
-    from freetoken.scheduler.prefill import ChunkedReq, PrefillAdder
-    from freetoken.scheduler.table import TableManager
-    from freetoken.scheduler.utils import PendingReq
+    from kernel_inference.scheduler.prefill import ChunkedReq, PrefillAdder
+    from kernel_inference.scheduler.table import TableManager
+    from kernel_inference.scheduler.utils import PendingReq
 
     pool = _pool()
     pt = torch.zeros(4, 512, dtype=torch.int32)
@@ -140,9 +140,9 @@ def test_prefill_chunk_ends_on_a_page_boundary():
 
 def test_naive_cache_does_not_align_prefill_chunks():
     """The alignment hook is hybrid-only; every other cache keeps the raw budget chunk."""
-    from freetoken.scheduler.prefill import PrefillAdder
-    from freetoken.scheduler.table import TableManager
-    from freetoken.scheduler.utils import PendingReq
+    from kernel_inference.scheduler.prefill import PrefillAdder
+    from kernel_inference.scheduler.table import TableManager
+    from kernel_inference.scheduler.utils import PendingReq
 
     pt = torch.zeros(4, 512, dtype=torch.int32)
     cm = CacheManager(64, 64, pt, "radix")
@@ -156,7 +156,7 @@ def test_naive_cache_does_not_align_prefill_chunks():
 def test_pool_sizing_covers_4mr_floor():
     """C6: pool must reserve the 4-slot-per-request non-evictable floor even at a tiny ratio."""
     from types import SimpleNamespace
-    from freetoken.kvcache.linear_state_pool import _linear_pool_num_slots
+    from kernel_inference.kvcache.linear_state_pool import _linear_pool_num_slots
     for mr in (1, 8, 64):
         c = SimpleNamespace(max_running_req=mr, cache_type="hybrid_radix",
                             linear_state_cache_ratio=0.1)

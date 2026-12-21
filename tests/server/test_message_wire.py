@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from freetoken.message import (
+from kernel_inference.message import (
     BaseBackendMsg,
     DetokenizeMsg,
     MMItem,
@@ -25,7 +25,7 @@ from freetoken.message import (
     UserMsg,
     UserReply,
 )
-from freetoken.core import SamplingParams
+from kernel_inference.core import SamplingParams
 
 
 def test_inline_system_policy_tokenizer_roundtrip():
@@ -144,7 +144,7 @@ def test_client_dicts_with_the_wire_tag_key_survive_intact():
 def test_tensor_wire_nd_and_dtype_roundtrip():
     import numpy as np
     import torch
-    from freetoken.message.utils import deserialize_type, serialize_type
+    from kernel_inference.message.utils import deserialize_type, serialize_type
 
     cases = [
         torch.arange(6, dtype=torch.int32),

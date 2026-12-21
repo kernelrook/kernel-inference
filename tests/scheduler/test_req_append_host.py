@@ -4,8 +4,8 @@ old per-step torch.cat, no reallocation, and existing views stay stable."""
 import pytest
 import torch
 
-from freetoken.core import Req, SamplingParams
-from freetoken.scheduler.prefill import ChunkedReq
+from kernel_inference.core import Req, SamplingParams
+from kernel_inference.scheduler.prefill import ChunkedReq
 
 
 def _mk(cls, input_ids, output_len=4):

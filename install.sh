@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# FreeToken engine installer (Linux, NVIDIA CUDA) — user-facing, wheel-based.
+# Kernel-inference engine installer (Linux, NVIDIA CUDA) — user-facing, wheel-based.
 #
-# Installs the `freetoken` runtime (the `ft` CLI) and its prebuilt kernel-cache
-# wheel into a managed venv, then wires it up so FreeToken Desktop can find it.
+# Installs the `kernel-inference` runtime (the `ki` CLI) and its prebuilt kernel-cache
+# wheel into a managed venv, then wires it up so Kernel-inference Desktop can find it.
 # Dependencies come from PyPI via uv, except torch whose cu130
 # wheels live on a dedicated index (see CU_INDEX_ARGS below).
 #
@@ -19,11 +19,11 @@
 #   FREETOKEN_KERNEL_CACHE_WHEEL  prebuilt kernel-cache wheel — local path OR URL.
 #                                 Defaults to $DEFAULT_KERNEL_CACHE_WHEEL_URL; if
 #                                 unset and FREETOKEN_WHEEL is local, the script
-#                                 auto-detects a sibling freetoken_kernel_cache-*.whl.
+#                                 auto-detects a sibling kernel_inference_kernel_cache-*.whl.
 #   FREETOKEN_HOME                install root (default: ~/.freetoken); venv at $FREETOKEN_HOME/venv;
 #                                 a successful install writes it to environment.d
 #   FREETOKEN_PY_VERSION          python for the venv (default: 3.12 — must match the wheel tag)
-#   FREETOKEN_BIN_DIR             where to symlink `ft` (default: ~/.local/bin)
+#   FREETOKEN_BIN_DIR             where to symlink `ki` (default: ~/.local/bin)
 #   FREETOKEN_ENV_DIR             environment.d dir (default: ~/.config/environment.d)
 #   FREETOKEN_FLASHINFER_VERSION  one version for flashinfer-python/-cubin/-jit-cache
 #                                 (default: $DEFAULT_FLASHINFER_VERSION)
@@ -47,7 +47,7 @@ KERNEL_CACHE_WHEEL="${FREETOKEN_KERNEL_CACHE_WHEEL:-$DEFAULT_KERNEL_CACHE_WHEEL_
 FLASHINFER_VERSION="${FREETOKEN_FLASHINFER_VERSION:-$DEFAULT_FLASHINFER_VERSION}"
 
 # --yes / -y (or FREETOKEN_ASSUME_YES=1): run non-interactively — in particular, bootstrap uv
-# without asking. FreeToken Desktop's in-app installer passes --yes (its stdout is piped into a
+# without asking. Kernel-inference Desktop's in-app installer passes --yes (its stdout is piped into a
 # modal, so there is no terminal to prompt at).
 ASSUME_YES="${FREETOKEN_ASSUME_YES:-0}"
 for _arg in "$@"; do
@@ -79,14 +79,14 @@ infer_kernel_cache_wheel() {
   wheel_dir="$(cd "$(dirname "$WHEEL")" && pwd -P)"
   found=""
   count=0
-  for candidate in "$wheel_dir"/freetoken_kernel_cache-*.whl "$wheel_dir"/freetoken-kernel-cache-*.whl; do
+  for candidate in "$wheel_dir"/kernel_inference_kernel_cache-*.whl "$wheel_dir"/kernel-inference-kernel-cache-*.whl; do
     [ -f "$candidate" ] || continue
     found="$candidate"
     count=$((count + 1))
   done
 
   if [ "$count" -gt 1 ]; then
-    die "multiple freetoken kernel-cache wheels found next to $WHEEL — set FREETOKEN_KERNEL_CACHE_WHEEL explicitly."
+    die "multiple kernel-inference kernel-cache wheels found next to $WHEEL — set FREETOKEN_KERNEL_CACHE_WHEEL explicitly."
   fi
   if [ "$count" -eq 1 ]; then
     KERNEL_CACHE_WHEEL="$found"
@@ -109,12 +109,12 @@ build_from_repo_if_needed() {
   # staleness to defend against. FREETOKEN_BUILD_NO_STAMP=0 forces a stamp anyway.
   FREETOKEN_BUILD_OUT_DIR="$out_dir" FREETOKEN_BUILD_NO_STAMP="${FREETOKEN_BUILD_NO_STAMP:-1}" bash "$builder"
 
-  rt="$(ls -t "$out_dir"/freetoken-*.whl 2>/dev/null | head -1)" || true
-  [ -n "$rt" ] || die "build finished but no freetoken-*.whl found in $out_dir"
+  rt="$(ls -t "$out_dir"/kernel_inference-*.whl 2>/dev/null | head -1)" || true
+  [ -n "$rt" ] || die "build finished but no kernel_inference-*.whl found in $out_dir"
   WHEEL="$rt"
   say "built runtime wheel: $WHEEL"
   if [ -z "$KERNEL_CACHE_WHEEL" ]; then
-    kc="$(ls -t "$out_dir"/freetoken_kernel_cache-*.whl 2>/dev/null | head -1)" || true
+    kc="$(ls -t "$out_dir"/kernel_inference_kernel_cache-*.whl 2>/dev/null | head -1)" || true
     if [ -n "$kc" ]; then
       KERNEL_CACHE_WHEEL="$kc"
       say "built kernel-cache wheel: $KERNEL_CACHE_WHEEL"
@@ -122,14 +122,14 @@ build_from_repo_if_needed() {
   fi
 }
 
-# The FreeToken Desktop engine bundle ships the wheels in ./dist next to this script.
+# The Kernel-inference Desktop engine bundle ships the wheels in ./dist next to this script.
 find_bundled_wheel() {
   [ -z "$WHEEL" ] || return 0
   local script_dir dist rt
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd -P)"
   dist="$script_dir/dist"
   [ -d "$dist" ] || return 0
-  rt="$(ls -t "$dist"/freetoken-*.whl 2>/dev/null | grep -Ev 'freetoken[_-]kernel[_-]cache-' | head -1)" || true
+  rt="$(ls -t "$dist"/kernel_inference-*.whl 2>/dev/null | grep -Ev 'kernel-inference[_-]kernel[_-]cache-' | head -1)" || true
   [ -n "$rt" ] && { WHEEL="$rt"; say "found bundled runtime wheel: $WHEEL"; }
 }
 
@@ -237,37 +237,37 @@ say "installing $WHEEL + accel (flashinfer prebuilt + sglang-kernel) + $KERNEL_C
 # (the venv is fresh each time, the cache is not). Force revalidation of just our two
 # packages; every other dependency keeps hitting the cache.
 "$UV" pip install --python "$VENV" \
-  --refresh-package freetoken --refresh-package freetoken-kernel-cache \
+  --refresh-package kernel-inference --refresh-package kernel-inference-kernel-cache \
   "${CU_INDEX_ARGS[@]}" "${INSTALL_WHEELS[@]}"
 
 FT_BIN="$VENV/bin/ft"
 [ -x "$FT_BIN" ] || die "install finished but $FT_BIN is missing."
 
-# --- 4. Wire up for PATH + FreeToken Desktop -------------------------------
+# --- 4. Wire up for PATH + Kernel-inference Desktop -------------------------------
 mkdir -p "$BIN_DIR"
 ln -sf "$FT_BIN" "$BIN_DIR/ft"
 say "symlinked $BIN_DIR/ft -> $FT_BIN"
 
 mkdir -p "$ENV_DIR"
-printf 'FREETOKEN_HOME=%s\n' "$(cd "$FT_HOME" && pwd)" >"$ENV_DIR/50-freetoken.conf"
-say "wrote $ENV_DIR/50-freetoken.conf (FREETOKEN_HOME) - FreeToken Desktop reads the file, other programs see the variable after next login"
+printf 'FREETOKEN_HOME=%s\n' "$(cd "$FT_HOME" && pwd)" >"$ENV_DIR/50-kernel-inference.conf"
+say "wrote $ENV_DIR/50-kernel-inference.conf (FREETOKEN_HOME) - Kernel-inference Desktop reads the file, other programs see the variable after next login"
 
 # --- 5. Self-check ---------------------------------------------------------
 if "$FT_BIN" --help >/dev/null 2>&1; then
-  say "self-check: \`ft --help\` OK"
+  say "self-check: \`ki --help\` OK"
 else
-  warn "self-check: \`ft --help\` returned non-zero — inspect with: $FT_BIN --help"
+  warn "self-check: \`ki --help\` returned non-zero — inspect with: $FT_BIN --help"
 fi
 
 cat <<EOF
 
-${C_GREEN}FreeToken engine installed.${C_RESET}
+${C_GREEN}Kernel-inference engine installed.${C_RESET}
 
   ft binary        $FT_BIN
   on PATH as       $BIN_DIR/ft   (ensure $BIN_DIR is on PATH)
-  Desktop env      FREETOKEN_HOME in $ENV_DIR/50-freetoken.conf
+  Desktop env      FREETOKEN_HOME in $ENV_DIR/50-kernel-inference.conf
 
 Run:
-  ft serve --model <path> --port 1919
+  ki serve --model <path> --port 1919
 
 EOF

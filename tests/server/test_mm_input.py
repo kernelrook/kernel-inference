@@ -10,9 +10,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from freetoken.mm.media import collect_image_refs, fetch_image_bytes, image_reject_reason
-from freetoken.server.generation import GenerationError, render_messages
-from freetoken.server.stats import derive_model_card
+from kernel_inference.mm.media import collect_image_refs, fetch_image_bytes, image_reject_reason
+from kernel_inference.server.generation import GenerationError, render_messages
+from kernel_inference.server.stats import derive_model_card
 
 PNG = base64.b64encode(b"fakepng").decode()
 
@@ -70,7 +70,7 @@ def test_fetch_decodes_data_uri_and_raw_b64():
 
 
 def test_fetch_failures_surface_as_generation_error(monkeypatch):
-    from freetoken.server import generation as gen
+    from kernel_inference.server import generation as gen
 
     # bypass the capability gate; the fetch failure itself must become a GenerationError
     monkeypatch.setattr(gen, "image_reject_reason", lambda config: None)
@@ -90,7 +90,7 @@ def test_stats_model_card_lists_the_accepted_input_modalities():
 
 
 def test_media_domain_allowlist():
-    from freetoken.mm.media import _check_media_domain
+    from kernel_inference.mm.media import _check_media_domain
 
     config = _config(allowed_media_domains="cdn.example.com, Other.COM.")
     _check_media_domain("https://cdn.example.com/a.png", config)  # allowed: no raise
@@ -137,10 +137,10 @@ def test_local_media_requires_allowlisted_root(tmp_path):
 def test_image_token_budget_flags_land_in_the_multimodal_config():
     from unittest.mock import patch
 
-    from freetoken.server.args import parse_args
+    from kernel_inference.server.args import parse_args
 
     hf = SimpleNamespace(to_dict=lambda: {"architectures": ["Qwen3VLForConditionalGeneration"], "torch_dtype": "bfloat16"})
-    with patch("freetoken.utils.cached_load_hf_config", lambda _path: hf):
+    with patch("kernel_inference.utils.cached_load_hf_config", lambda _path: hf):
         args, _ = parse_args([
             "--model", "/models/anon", "--image-min-tokens", "64", "--image-max-tokens", "1024",
             "--mm-processor-kwargs", '{"size": {"longest_edge": 4096}}',

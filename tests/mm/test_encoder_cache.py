@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import torch
 
-from freetoken.mm.encoder_cache import EncoderCache
+from kernel_inference.mm.encoder_cache import EncoderCache
 
 CPU = torch.device("cpu")
 

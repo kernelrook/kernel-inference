@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from freetoken.kvcache.dsv4.v41_row_format import BF16, FP4_E4M3_B16, FP4_E8M0_B32, FP8_E8M0_B32, RowFormat
+from kernel_inference.kvcache.dsv4.v41_row_format import BF16, FP4_E4M3_B16, FP4_E8M0_B32, FP8_E8M0_B32, RowFormat
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
@@ -55,7 +55,7 @@ def reference_roundtrip(x: torch.Tensor, fmt: RowFormat) -> torch.Tensor:
 @pytest.mark.parametrize("fmt", [BF16, FP8_E8M0_B32, FP4_E4M3_B16, FP4_E8M0_B32], ids=lambda f: f.name)
 @pytest.mark.parametrize("dim", [128, 512])
 def test_roundtrip_matches_the_reference_quantizer(fmt: RowFormat, dim: int):
-    from freetoken.kernel.triton.dsv41.pack import pack_rows, unpack_rows
+    from kernel_inference.kernel.triton.dsv41.pack import pack_rows, unpack_rows
 
     torch.manual_seed(0)
     m = 300
@@ -74,7 +74,7 @@ def test_roundtrip_matches_the_reference_quantizer(fmt: RowFormat, dim: int):
 
 
 def test_scatter_into_pool_rows_and_gather_back():
-    from freetoken.kernel.triton.dsv41.pack import pack_rows, unpack_rows
+    from kernel_inference.kernel.triton.dsv41.pack import pack_rows, unpack_rows
 
     torch.manual_seed(1)
     fmt, dim, rows = FP4_E4M3_B16, 512, 64
@@ -94,7 +94,7 @@ def test_e4m3_encode_helper_matches_torch_bits():
     import triton
     import triton.language as tl
 
-    from freetoken.kernel.triton.e4m3_compat import e4m3_f32_to_u8
+    from kernel_inference.kernel.triton.e4m3_compat import e4m3_f32_to_u8
 
     @triton.jit
     def _enc(x_ptr, o_ptr, N: tl.constexpr):

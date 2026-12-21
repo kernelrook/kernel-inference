@@ -13,11 +13,11 @@ from __future__ import annotations
 import pytest
 import torch
 
-from freetoken.core import Req, SamplingParams
-from freetoken.kvcache.dsv4.v4_cost_model import dsv4_pool_sizes
-from freetoken.kvcache.dsv4.v4_pool import DSV4PagedKVCache
-from freetoken.models.deepseek_v4.args import DeepseekV4Args
-from freetoken.scheduler.cache import CacheManager
+from kernel_inference.core import Req, SamplingParams
+from kernel_inference.kvcache.dsv4.v4_cost_model import dsv4_pool_sizes
+from kernel_inference.kvcache.dsv4.v4_pool import DSV4PagedKVCache
+from kernel_inference.models.deepseek_v4.args import DeepseekV4Args
+from kernel_inference.scheduler.cache import CacheManager
 
 DEVICE = torch.device("cpu")
 P = 128
@@ -110,7 +110,7 @@ def test_long_decode_recycles_window_pages():
     # Decode far past the window: the out-of-window driver must keep the row's live window
     # footprint bounded (~window + margin), returning pages to the pool as it slides.
     cm, pool, pt = _stack(num_pages=48, swa_ratio=0.25)   # small window tier
-    import freetoken.scheduler.cache as C
+    import kernel_inference.scheduler.cache as C
     old = C._SWA_EVICTION_INTERVAL
     C._SWA_EVICTION_INTERVAL = 1                          # evict every forward (test cadence)
     try:
@@ -155,11 +155,11 @@ def test_chunk_boundaries_stay_page_aligned_under_unaligned_budget():
     """Chunk continuations resume the compressor carry, so every minted chunk must END
     page-aligned -- even when the binding cap is an unaligned token-budget leftover. A leftover
     below one page must refuse admission without leaking."""
-    from freetoken.core import SamplingParams
-    from freetoken.scheduler.decode import DecodeManager
-    from freetoken.scheduler.prefill import ChunkedReq, PrefillManager
-    from freetoken.scheduler.table import TableManager
-    from freetoken.scheduler.utils import PendingReq
+    from kernel_inference.core import SamplingParams
+    from kernel_inference.scheduler.decode import DecodeManager
+    from kernel_inference.scheduler.prefill import ChunkedReq, PrefillManager
+    from kernel_inference.scheduler.table import TableManager
+    from kernel_inference.scheduler.utils import PendingReq
 
     def _managers():
         cm, pool, pt = _stack(num_pages=48)
@@ -197,10 +197,10 @@ def test_admission_caps_the_hit_by_the_pools_prefix_replay(replay, new_tokens, c
     back ``prefix_replay_tokens`` at admission: the match ends at or before ``L - replay`` (page-aligned
     by the radix), a hit already that far from the prompt end is untouched, and the request's
     ``prompt_len`` is the whole prompt."""
-    from freetoken.scheduler.decode import DecodeManager
-    from freetoken.scheduler.prefill import PrefillManager
-    from freetoken.scheduler.table import TableManager
-    from freetoken.scheduler.utils import PendingReq
+    from kernel_inference.scheduler.decode import DecodeManager
+    from kernel_inference.scheduler.prefill import PrefillManager
+    from kernel_inference.scheduler.table import TableManager
+    from kernel_inference.scheduler.utils import PendingReq
 
     cm, pool, pt = _stack(num_pages=48)
     pool.prefix_replay_tokens = replay

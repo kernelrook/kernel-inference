@@ -120,9 +120,9 @@ def _ref_moe(sources, layer_id, hidden, topk_weights, topk_ids, activation="silu
 
 def _bound_layer(kernel: str):
     """An NVFP4 offload layer with ``kernel`` bound, as the engine binds it."""
-    from freetoken.distributed import set_tp_info, try_get_tp_info
-    from freetoken.layers.moe import OffloadMoELayer
-    from freetoken.layers.quantization import QuantBackend, QuantConfig, set_quant_backend
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.layers.moe import OffloadMoELayer
+    from kernel_inference.layers.quantization import QuantBackend, QuantConfig, set_quant_backend
 
     if try_get_tp_info() is None:
         set_tp_info(0, 1)
@@ -145,8 +145,8 @@ def _pieces(sources):
 
 def _packed_cache(device, kernel: str, *, seed=0, cache_size=S, prefill_overlap=False):
     """Native sources packed by ``kernel`` into an offload cache; the sources stay the dequant reference."""
-    from freetoken.moe.expert_banks import build_expert_banks
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.expert_banks import build_expert_banks
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     sources = _make_native_sources(device, seed=seed)
     layer = _bound_layer(kernel)
@@ -174,7 +174,7 @@ def _marlin_cache(device, *, cache_size=S, prefill_overlap=False):
 @cuda
 @marlin
 def test_marlin_prefill_matches_dequant_reference():
-    from freetoken.layers.quantization.moe.nvfp4 import marlin_fused_experts
+    from kernel_inference.layers.quantization.moe.nvfp4 import marlin_fused_experts
 
     device = torch.device("cuda")
     cache, ref_sources = _marlin_cache(device)
@@ -203,7 +203,7 @@ def test_marlin_prefill_matches_dequant_reference():
 def test_marlin_decode_matches_dequant_reference_after_prefill_stomp():
     """Decode through the slot cache, including the request-B-after-request-A pattern
     that B1 guarded against: a layer-1 full-layer prefill between two layer-0 decodes."""
-    from freetoken.layers.quantization.moe.nvfp4 import marlin_fused_experts
+    from kernel_inference.layers.quantization.moe.nvfp4 import marlin_fused_experts
 
     device = torch.device("cuda")
     cache, ref_sources = _marlin_cache(device)
@@ -242,7 +242,7 @@ def test_marlin_overlap_prefill_matches_dequant_reference():
     (cache_size == 2E, so every slot is buffer-backed): if the prefetch failed to
     invalidate them, the post-prefill decode would "hit" stale mappings and read other
     experts' bytes; we assert it misses both experts instead."""
-    from freetoken.layers.quantization.moe.nvfp4 import marlin_fused_experts
+    from kernel_inference.layers.quantization.moe.nvfp4 import marlin_fused_experts
 
     device = torch.device("cuda")
     cache, ref_sources = _marlin_cache(device, cache_size=2 * E, prefill_overlap=True)
@@ -293,8 +293,8 @@ def test_marlin_overlap_prefill_matches_dequant_reference():
 def test_triton_overlap_prefill_matches_dequant_reference():
     """The 6-bank native layout through the same generic double buffer, consumed by
     the Triton inline-dequant grouped GEMM with unmapped routing ids (n = E)."""
-    from freetoken.moe.fused_nvfp4 import fused_experts_nvfp4
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.fused_nvfp4 import fused_experts_nvfp4
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     device = torch.device("cuda")
     sources = _make_native_sources(device, seed=5)
@@ -333,7 +333,7 @@ def test_triton_swigluoai_matches_dequant_reference():
     """MiniMax-M3's swigluoai routed experts through the Triton prefill grouped GEMM
     and the marlin-style decode GEMV: same banks, the clamped (up+1) swiglu instead
     of silu, alpha/limit threaded through the fused entry points."""
-    from freetoken.moe.fused_nvfp4 import (
+    from kernel_inference.moe.fused_nvfp4 import (
         fused_experts_decode_nvfp4_marlin,
         fused_experts_nvfp4,
     )
@@ -375,12 +375,12 @@ def test_triton_swigluoai_matches_dequant_reference():
 @pytest.mark.parametrize("block_m", [64, 128])
 def test_triton_prefill_routes_to_gluon_on_sm120(monkeypatch, hidden_size, inter, block_m):
     """Both prefill GEMMs go to the Gluon kernel and match the Triton kernel: persistent (BLOCK_SIZE_M 64) and not (128), 256- and 128-row tiles, K % 256 == 0 and not."""
-    import freetoken.moe.fused_nvfp4 as fused_nvfp4
-    from freetoken.kernel import gluon, nvfp4_moe
+    import kernel_inference.moe.fused_nvfp4 as fused_nvfp4
+    from kernel_inference.kernel import gluon, nvfp4_moe
 
     if not gluon.available():
         pytest.skip(f"Gluon is off or needs Triton {'.'.join(map(str, gluon.TRITON_VERSION))}")
-    from freetoken.kernel.gluon.nvfp4.moe import sm120
+    from kernel_inference.kernel.gluon.nvfp4.moe import sm120
 
     # the GPU class picks BLOCK_SIZE_M from tokens per expert; pin it so every sm_120 class runs both kernel modes
     config = nvfp4_moe.prefill_config
@@ -458,9 +458,9 @@ def test_w4a4_prefill_matches_nvfp4_activation_reference(hidden_size, inter, act
     """
     from types import SimpleNamespace
 
-    from freetoken.kernel import nvfp4_moe
-    from freetoken.layers.quantization.moe.base import ExpertView, MoEConfig
-    from freetoken.layers.quantization.moe.nvfp4 import W4a4Nvfp4MoEKernel
+    from kernel_inference.kernel import nvfp4_moe
+    from kernel_inference.layers.quantization.moe.base import ExpertView, MoEConfig
+    from kernel_inference.layers.quantization.moe.nvfp4 import W4a4Nvfp4MoEKernel
 
     device = torch.device("cuda")
     if not nvfp4_moe.w4a4_available(device.index or 0):
@@ -512,7 +512,7 @@ def test_w4a4_prefill_matches_nvfp4_activation_reference(hidden_size, inter, act
 def _triton_cache(device, *, cache_size=S, prefill_overlap=False):
     """Native 6-bank NVFP4 cache (no repack), consumed directly by the Triton kernels.
     The banks are not transformed, so ``sources`` doubles as the dequant reference."""
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     sources = _make_native_sources(device, seed=7)
     cache = OffloadMoeCache(
@@ -533,7 +533,7 @@ def test_triton_decode_marlin_matches_dequant_reference_after_prefill_stomp():
     """The production marlin-style int32 decode GEMV through the slot cache, including the
     request-B-after-request-A pattern (a layer-1 full-layer prefill between two layer-0
     decodes) that must force a miss + reload rather than serve stale slot bytes."""
-    from freetoken.moe.fused_nvfp4 import fused_experts_decode_nvfp4_marlin
+    from kernel_inference.moe.fused_nvfp4 import fused_experts_decode_nvfp4_marlin
 
     device = torch.device("cuda")
     cache, ref_sources = _triton_cache(device)
@@ -563,7 +563,7 @@ def test_triton_decode_marlin_matches_dequant_reference_after_prefill_stomp():
 def test_triton_decode_fused_fetch_matches_copy_then_gemm():
     """Missing routes read the pinned host bank and fill their slot inside the decode GEMV: the same
     output bits and slot bytes as copy_missing followed by the GEMV, across misses, evictions and hits."""
-    from freetoken.moe.fused_nvfp4 import fused_experts_decode_nvfp4_marlin
+    from kernel_inference.moe.fused_nvfp4 import fused_experts_decode_nvfp4_marlin
 
     device = torch.device("cuda")
     copied, _ = _triton_cache(device)
@@ -592,7 +592,7 @@ def test_triton_decode_fused_fetch_matches_copy_then_gemm():
 def test_triton_decode_fused_fetch_two_rows_scans_whole_plan():
     """Two decode rows can miss more experts than one token's top-k: every planned miss must load from the host,
     with the same output bits and slot bytes as copy_missing followed by the GEMV."""
-    from freetoken.moe.fused_nvfp4 import fused_experts_decode_nvfp4_marlin
+    from kernel_inference.moe.fused_nvfp4 import fused_experts_decode_nvfp4_marlin
 
     device = torch.device("cuda")
     copied, _ = _triton_cache(device)
@@ -621,10 +621,10 @@ def test_triton_decode_fused_fetch_two_rows_scans_whole_plan():
 def test_marlin_gate_up_silu_epilogue_matches_separate_activation(fetch):
     """The decode gate_up GEMV stores silu_and_mul of its rows: the same output bits and slot bytes as
     gate_up, silu_and_mul and down as three launches, with misses copied first or fetched in the GEMV."""
-    from freetoken.kernel.moe_impl import moe_sum_reduce_triton
-    from freetoken.kernel.triton.activation import silu_and_mul
-    from freetoken.kernel.nvfp4_moe import decode_gemm_marlin as _decode_gemm_marlin
-    from freetoken.moe.fused_nvfp4 import fused_experts_decode_nvfp4_marlin
+    from kernel_inference.kernel.moe_impl import moe_sum_reduce_triton
+    from kernel_inference.kernel.triton.activation import silu_and_mul
+    from kernel_inference.kernel.nvfp4_moe import decode_gemm_marlin as _decode_gemm_marlin
+    from kernel_inference.moe.fused_nvfp4 import fused_experts_decode_nvfp4_marlin
 
     device = torch.device("cuda")
     separate, _ = _triton_cache(device)
@@ -663,7 +663,7 @@ def test_marlin_gate_up_silu_epilogue_matches_separate_activation(fetch):
 def test_triton_decode_marlin_matches_baseline_kernel():
     """The production marlin-style decode GEMV must match the original LUT-gather decode
     within tolerance (it only reorders the dequant math: int32 wide load + deferred reduce)."""
-    from freetoken.moe.fused_nvfp4 import (
+    from kernel_inference.moe.fused_nvfp4 import (
         fused_experts_decode_nvfp4_marlin,
         fused_experts_decode_nvfp4_serial,
     )
@@ -686,7 +686,7 @@ def test_triton_decode_marlin_matches_baseline_kernel():
 def test_b12x_decode_matches_dequant_reference():
     """sm_120 + CUDA>=13 only: the flashinfer b12x W4A16 fused MoE over the slot cache
     vs the dequant reference (skipped on hardware/toolkits where b12x cannot run)."""
-    from freetoken.layers.quantization.moe.nvfp4 import _b12x_unusable_reason, b12x_fused_experts
+    from kernel_inference.layers.quantization.moe.nvfp4 import _b12x_unusable_reason, b12x_fused_experts
 
     device = torch.device("cuda")
     reason = _b12x_unusable_reason(torch.cuda.get_device_capability(device))
@@ -714,7 +714,7 @@ def test_b12x_decode_matches_dequant_reference():
 @cuda
 def test_dummy_nvfp4_banks_match_the_triton_layout():
     """--use-dummy-weight banks follow the bound kernel's layout (shapes, dtypes, pinning)."""
-    from freetoken.moe.expert_banks import build_expert_banks
+    from kernel_inference.moe.expert_banks import build_expert_banks
 
     layer = _bound_layer("triton")
     banks = build_expert_banks(layer.quant_method, L, None, device=torch.device("cuda"), dummy=True)
@@ -738,8 +738,8 @@ def test_dummy_nvfp4_banks_match_the_triton_layout():
 @marlin
 def test_dummy_nvfp4_banks_marlin_pack_gathers_zero_copy():
     """Dummy banks packed by marlin drop into the offload gather path like the real loader's."""
-    from freetoken.moe.expert_banks import build_expert_banks
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.expert_banks import build_expert_banks
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     device = torch.device("cuda")
     layer = _bound_layer("marlin")
@@ -764,7 +764,7 @@ def test_dummy_nvfp4_banks_marlin_pack_gathers_zero_copy():
 @pytest.mark.slow
 def test_b12x_pack_keeps_per_layer_banks_and_flat_alphas():
     """The b12x pack is pure torch: its banks stay per-layer lists with flat [L*E] alphas."""
-    from freetoken.layers.quantization.moe.nvfp4 import _b12x_unusable_reason
+    from kernel_inference.layers.quantization.moe.nvfp4 import _b12x_unusable_reason
 
     device = torch.device("cuda")
     reason = _b12x_unusable_reason(torch.cuda.get_device_capability(device))
@@ -815,7 +815,7 @@ def test_triton_prefill_slot_cache_matches_full_layer(tokens, experts, slots, mo
         assert torch.equal(bank.view(torch.uint8)[prior.flatten().long()], saved)
     assert cache.slot_for_id[0, 1] == prior[0, 0] and cache.slot_for_id[0, 3] == prior[0, 1]
 
-    from freetoken.moe.fused_nvfp4 import fused_experts_decode_nvfp4_marlin
+    from kernel_inference.moe.fused_nvfp4 import fused_experts_decode_nvfp4_marlin
     reference.materialize_layer(0)
     reference.copy_missing()
     raw_prior = torch.tensor([[1, 3]], dtype=torch.int32, device=device)

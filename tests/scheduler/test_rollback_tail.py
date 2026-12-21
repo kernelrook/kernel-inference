@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.core import Req
-from freetoken.scheduler.cache import CacheManager
-from freetoken.utils import div_ceil
+from kernel_inference.core import Req
+from kernel_inference.scheduler.cache import CacheManager
+from kernel_inference.utils import div_ceil
 
 K = 3
 NUM_PAGES = 64

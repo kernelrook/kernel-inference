@@ -50,7 +50,7 @@ def _hf_indexer(seq: int, topk: int):
 
 @pytest.mark.parametrize("seq,topk", [(300, 64), (128, 256)])
 def test_indexer_matches_hf_reference(seq, topk):
-    from freetoken.layers.rotary import get_rope
+    from kernel_inference.layers.rotary import get_rope
 
     idx_ref, x, q_resid, pos, ref_topk = _hf_indexer(seq, topk)
 
@@ -129,7 +129,7 @@ def test_indexer_matches_hf_reference(seq, topk):
 
 def test_sparse_kernel_equals_dense_when_all_selected():
     """kv_len <= topk: sparse kernel over all live rows == dense softmax reference."""
-    from freetoken.kernel.triton.glm_dsa_sparse import glm_dsa_sparse_attn
+    from kernel_inference.kernel.triton.glm_dsa_sparse import glm_dsa_sparse_attn
 
     torch.manual_seed(0)
     h, dv, dr, n = 40, 512, 64, 977
@@ -154,8 +154,8 @@ def test_identity_selection_equals_topk_selection_at_short_kv():
     stride-0 broadcast, causal counts). At kv <= index_topk the DSA select picks
     every live row, so the two paths must agree -- the invariant the all-Triton
     backend's dense path leans on."""
-    from freetoken.attention.dsa_indexer import DSAIndexerMixin
-    from freetoken.kernel.triton.glm_dsa_sparse import glm_dsa_sparse_attn
+    from kernel_inference.attention.dsa_indexer import DSAIndexerMixin
+    from kernel_inference.kernel.triton.glm_dsa_sparse import glm_dsa_sparse_attn
 
     torch.manual_seed(1)
     h, dv, dr, kv, topk = 8, 64, 16, 250, 512  # kv < topk
@@ -190,7 +190,7 @@ def test_identity_selection_equals_topk_selection_at_short_kv():
 def test_decode_logits_edges():
     """Fused gather+score kernel edges: tile-boundary live lengths, garbage rows
     past live, -inf tail, live == 1."""
-    from freetoken.kernel.triton.glm_dsa_sparse import glm_dsa_decode_logits
+    from kernel_inference.kernel.triton.glm_dsa_sparse import glm_dsa_decode_logits
 
     torch.manual_seed(2)
     H, D, W = 16, 128, 512
@@ -214,7 +214,7 @@ def test_splitk_matches_single_program():
     """Both kernel variants over the same inputs (the auto heuristic only ever
     exercises one on a given GPU); log-sum-exp merge is not bit-identical, so
     tolerance is bf16-rounding scale."""
-    from freetoken.kernel.triton.glm_dsa_sparse import glm_dsa_sparse_attn
+    from kernel_inference.kernel.triton.glm_dsa_sparse import glm_dsa_sparse_attn
 
     torch.manual_seed(3)
     h, dv, dr, K = 40, 512, 64, 2048
@@ -235,7 +235,7 @@ def test_strided_q_and_out_slice_write(dr):
     [T, H, d_v] prefill workspace (out=). Both must reproduce the contiguous-q /
     fresh-allocation path exactly: same kernel, same inputs, only strides differ.
     dr = 0 pins the NoPE compile variant glm5_next runs; dr = 64 the roped one."""
-    from freetoken.kernel.triton.glm_dsa_sparse import glm_dsa_sparse_attn
+    from kernel_inference.kernel.triton.glm_dsa_sparse import glm_dsa_sparse_attn
 
     torch.manual_seed(4)
     h, dv, n, m = 8, 64, 300, 6
@@ -269,7 +269,7 @@ def test_splitk_writes_out_slice(dr):
     """An m == 1 prefill (a radix-hit prompt) auto-selects split-k; the merge stage
     must write the merged result into an arbitrary out= slice exactly like the
     single-program kernel does."""
-    from freetoken.kernel.triton.glm_dsa_sparse import glm_dsa_sparse_attn
+    from kernel_inference.kernel.triton.glm_dsa_sparse import glm_dsa_sparse_attn
 
     torch.manual_seed(6)
     h, dv, n = 8, 64, 300
@@ -298,10 +298,10 @@ def _make_backend(dsa: bool, latent=80, dv=64, idx_dim=32, idx_heads=16, topk=64
     """Minimal ctx + pool + DSAAttnBackend (no engine)."""
     from types import SimpleNamespace
 
-    import freetoken.core as core
-    from freetoken.attention.dsa import DSAAttnBackend
-    from freetoken.core import Context, set_global_ctx
-    from freetoken.kvcache.dsa_pool import DSAKVCache, MLAKVCache
+    import kernel_inference.core as core
+    from kernel_inference.attention.dsa import DSAAttnBackend
+    from kernel_inference.core import Context, set_global_ctx
+    from kernel_inference.kvcache.dsa_pool import DSAKVCache, MLAKVCache
 
     core._GLOBAL_CTX = None  # test-only: the helper builds a fresh ctx per scenario
     ctx = Context(page_size=1)
@@ -367,7 +367,7 @@ def test_backend_ragged_prefill_identity_and_selection():
     q_pe = torch.randn(t, h, dr, device="cuda", dtype=torch.bfloat16)
     c_kv = torch.randn(t, dv, device="cuda", dtype=torch.bfloat16)
     k_rope = torch.randn(t, dr, device="cuda", dtype=torch.bfloat16)
-    from freetoken.attention.dsa import DSAIndexerInputs
+    from kernel_inference.attention.dsa import DSAIndexerInputs
 
     qkw = DSAIndexerInputs(
         q=torch.randn(t, idx_h, idx_d, device="cuda", dtype=torch.bfloat16),

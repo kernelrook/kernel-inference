@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-_row_store = pytest.importorskip("freetoken.kernel._row_store")
+_row_store = pytest.importorskip("kernel_inference.kernel._row_store")
 
 ROW_BYTES = 264  # deliberately unaligned rows exercise reads across page boundaries
 

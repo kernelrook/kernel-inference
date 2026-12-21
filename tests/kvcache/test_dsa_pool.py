@@ -17,7 +17,7 @@ LATENT, IDX_DIM = 80, 32  # latent 64+16: kernel spans need pow-2 dims (512+64 i
 
 
 def _pool(num_pages: int):
-    from freetoken.kvcache.dsa_pool import DSAKVCache
+    from kernel_inference.kvcache.dsa_pool import DSAKVCache
 
     return DSAKVCache(
         latent_dim=LATENT, num_layers=2, num_pages=num_pages, page_size=1,
@@ -53,7 +53,7 @@ def test_rebuild_resizes_both_slabs_atomically():
 def test_sparse_decode_reads_grown_pool_through_backend_kernels():
     """Score + select + attend against rows past the original pool size, after a
     rebuild -- end-to-end through the same kernels the backend uses."""
-    from freetoken.kernel.triton.glm_dsa_sparse import glm_dsa_decode_logits, glm_dsa_sparse_attn
+    from kernel_inference.kernel.triton.glm_dsa_sparse import glm_dsa_decode_logits, glm_dsa_sparse_attn
 
     pool = _pool(33)
     pool.rebuild(257)
@@ -94,9 +94,9 @@ def test_sparse_decode_reads_grown_pool_through_backend_kernels():
 def test_mla_pool_selected_by_group_spec():
     """The factory keys MLA/DSA pools off the attention-group spec, never the model
     payload -- and zeroed index dims (the dense ablation) fall back to MLAKVCache."""
-    from freetoken.kvcache import create_kvcache_pool
-    from freetoken.kvcache.dsa_pool import DSAKVCache, MLAKVCache
-    from freetoken.models.config import FullAttentionGroupConfig, ModelConfig, RotaryConfig
+    from kernel_inference.kvcache import create_kvcache_pool
+    from kernel_inference.kvcache.dsa_pool import DSAKVCache, MLAKVCache
+    from kernel_inference.models.config import FullAttentionGroupConfig, ModelConfig, RotaryConfig
 
     def cfg(index_dim, n_idx):
         rc = RotaryConfig(head_dim=LATENT, rotary_dim=16, max_position=512, base=1e4, scaling=None)

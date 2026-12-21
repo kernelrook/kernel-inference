@@ -5,10 +5,10 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-import freetoken.core as core
-from freetoken.attention import attention_backend_info
-from freetoken.core import Batch, Context, Req
-from freetoken.distributed import set_tp_info, try_get_tp_info
+import kernel_inference.core as core
+from kernel_inference.attention import attention_backend_info
+from kernel_inference.core import Batch, Context, Req
+from kernel_inference.distributed import set_tp_info, try_get_tp_info
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
@@ -21,21 +21,21 @@ def _backend(name: str):
     config = SimpleNamespace(num_qo_heads=HEADS, num_kv_heads=KV_HEADS, head_dim=HEAD_DIM)
     if name == "fa":
         pytest.importorskip("sgl_kernel")
-        from freetoken.attention.fa import FlashAttentionBackend
+        from kernel_inference.attention.fa import FlashAttentionBackend
 
         return FlashAttentionBackend(config)
     if name == "fi":
         pytest.importorskip("flashinfer")
-        from freetoken.attention.fi import FlashInferBackend
+        from kernel_inference.attention.fi import FlashInferBackend
 
         return FlashInferBackend(config)
-    from freetoken.attention.triton import TritonAttentionBackend
+    from kernel_inference.attention.triton import TritonAttentionBackend
 
     return TritonAttentionBackend(config)
 
 
 def _context(monkeypatch) -> Context:
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)

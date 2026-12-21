@@ -5,8 +5,9 @@ Unlock datacenter-class intelligence on the hardware you already own — Run 290
 > Kernel-inference is a standalone project built on [FreeToken](https://github.com/FlashML-org/FreeToken) by the FlashML Team
 > (Apache 2.0; see [NOTICE](NOTICE)). It is developed independently and is not affiliated with or endorsed by FlashML.
 > On top of FreeToken it adds AMD ROCm support (Radeon AI PRO R9700, gfx1201; see [docs/install_amd.md](docs/install_amd.md)),
-> NVMe expert tiering, and its own MoE offload and speculative decoding work. The Python package and CLI keep the
-> `freetoken` / `ft` names.
+> NVMe expert tiering, and its own MoE offload and speculative decoding work. It installs as `kernel-inference`
+> (`import kernel_inference`) with the `kernel-inference` CLI and its short alias `ki`. Environment variables keep
+> the `FREETOKEN_*` prefix, and converted FTW checkpoints stay compatible with FreeToken's format.
 
 ## About
 
@@ -54,7 +55,7 @@ Kernel-inference builds on FreeToken. If you use it for research, please cite th
 
 ## Acknowledgment
 
-FreeToken was deeply inspired by [mini-sglang](https://github.com/sgl-project/mini-sglang), and
+Kernel-inference is built on FreeToken, which was deeply inspired by [mini-sglang](https://github.com/sgl-project/mini-sglang), and
 learned the design and reused code from the following projects:
 [SGLang](https://github.com/sgl-project/sglang),
 [vLLM](https://github.com/vllm-project/vllm),

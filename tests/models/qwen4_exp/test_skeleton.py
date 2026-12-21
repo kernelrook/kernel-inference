@@ -16,11 +16,11 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-from freetoken.layers import BaseOP, LinearReplicated, iter_moe_layers
-from freetoken.models.config import ModelConfig
-from freetoken.models.qwen4_exp.config import parse_config
-from freetoken.models.qwen4_exp.hc import GatedResidual
-from freetoken.models.qwen4_exp.ple import GpuResidentTable, PLELayer, PLEMetadata
+from kernel_inference.layers import BaseOP, LinearReplicated, iter_moe_layers
+from kernel_inference.models.config import ModelConfig
+from kernel_inference.models.qwen4_exp.config import parse_config
+from kernel_inference.models.qwen4_exp.hc import GatedResidual
+from kernel_inference.models.qwen4_exp.ple import GpuResidentTable, PLELayer, PLEMetadata
 
 from .common import EOS, hash_constants, requires_cuda, toy_hf_config
 
@@ -139,7 +139,7 @@ def test_hc_merged_gemm_layout_and_top_level_mixer():
 @requires_cuda
 @pytest.mark.parametrize("shape", [(336, 10240), (320, 10240), (13, 40)])
 def test_decode_gemv_is_as_accurate_as_linear(shape):
-    from freetoken.kernel.triton.decode_gemv import decode_gemv
+    from kernel_inference.kernel.triton.decode_gemv import decode_gemv
 
     gen = torch.Generator(device="cuda").manual_seed(3)
     rows, width = shape
@@ -155,7 +155,7 @@ def test_decode_gemv_is_as_accurate_as_linear(shape):
 
 @requires_cuda
 def test_hc_decode_down_skips_pad_rows_and_keeps_prefill_on_linear():
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     config = _config()
     args = config.qwen4_args
@@ -180,8 +180,8 @@ def test_hc_decode_down_skips_pad_rows_and_keeps_prefill_on_linear():
 
 @requires_cuda
 def test_decoder_layers_flag_only_the_skinny_linears_for_decode_gemv():
-    from freetoken.models.qwen4_exp.model import Qwen4ExpModel
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.models.qwen4_exp.model import Qwen4ExpModel
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     # built like the other attention tests: get_rope caches its tables across tests
     with torch.device("cuda"), torch_dtype(torch.bfloat16):
@@ -201,7 +201,7 @@ def test_decoder_layers_flag_only_the_skinny_linears_for_decode_gemv():
 
 @requires_cuda
 def test_flagged_linear_uses_decode_gemv_for_one_row_only():
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     with torch.device("cuda"), torch_dtype(torch.bfloat16):
         linear = LinearReplicated(640, 2560, has_bias=False)
@@ -218,8 +218,8 @@ def test_flagged_linear_uses_decode_gemv_for_one_row_only():
 @requires_cuda
 @pytest.mark.parametrize("hc, hidden, lowrank", [(4, 2560, 320), (4, 64, 40)])
 def test_hc_up_gate_mix_is_bit_identical_to_the_unfused_chain(hc, hidden, lowrank):
-    from freetoken.kernel.triton.decode_gemv import decode_gemv, hc_up_gate_mix
-    from freetoken.kernel.triton.hc import hc_gate_mix, hc_silu
+    from kernel_inference.kernel.triton.decode_gemv import decode_gemv, hc_up_gate_mix
+    from kernel_inference.kernel.triton.hc import hc_gate_mix, hc_silu
 
     gen = torch.Generator(device="cuda").manual_seed(11)
     weight = (torch.randn(hc * hidden, lowrank, generator=gen, device="cuda") * 0.05).bfloat16()
@@ -233,9 +233,9 @@ def test_hc_up_gate_mix_is_bit_identical_to_the_unfused_chain(hc, hidden, lowran
 
 @requires_cuda
 def test_decode_mix_fuses_only_with_the_decode_gemv_flag():
-    from freetoken.kernel.triton.decode_gemv import decode_gemv
-    from freetoken.kernel.triton.hc import grouped_gemma_rmsnorm, hc_gate_mix, hc_silu
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.kernel.triton.decode_gemv import decode_gemv
+    from kernel_inference.kernel.triton.hc import grouped_gemma_rmsnorm, hc_gate_mix, hc_silu
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     config = _config()
     with torch.device("cuda"), torch_dtype(torch.bfloat16):
@@ -257,7 +257,7 @@ def test_decode_mix_fuses_only_with_the_decode_gemv_flag():
 @requires_cuda
 @pytest.mark.parametrize("hc, hidden, shared", [(4, 2560, False), (4, 2560, True), (4, 64, False)])
 def test_hc_combine_then_rmsnorm_is_bit_identical_to_the_pair(hc, hidden, shared):
-    from freetoken.kernel.triton.hc import grouped_gemma_rmsnorm, hc_combine, hc_combine_then_rmsnorm
+    from kernel_inference.kernel.triton.hc import grouped_gemma_rmsnorm, hc_combine, hc_combine_then_rmsnorm
 
     gen = torch.Generator(device="cuda").manual_seed(14)
     norm = (torch.randn(hidden if shared else hc * hidden, generator=gen, device="cuda") * 0.1).bfloat16()
@@ -275,7 +275,7 @@ def test_hc_combine_then_rmsnorm_is_bit_identical_to_the_pair(hc, hidden, shared
 @requires_cuda
 @pytest.mark.parametrize("use_combine", [True, False])
 def test_combine_then_mix_matches_combine_and_mix(use_combine):
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     config = _config()
     args = config.qwen4_args
@@ -299,7 +299,7 @@ def test_combine_then_mix_matches_combine_and_mix(use_combine):
 @pytest.mark.parametrize("hc, hidden, lowrank", [(4, 2560, 320), (4, 64, 40)])
 @pytest.mark.parametrize("block_i", [2, 4])
 def test_hc_up_gate_mix_index_blocking_is_bit_identical(hc, hidden, lowrank, block_i):
-    from freetoken.kernel.triton.decode_gemv import hc_up_gate_mix
+    from kernel_inference.kernel.triton.decode_gemv import hc_up_gate_mix
 
     gen = torch.Generator(device="cuda").manual_seed(12)
     weight = (torch.randn(hc * hidden, lowrank, generator=gen, device="cuda") * 0.05).bfloat16()
@@ -312,8 +312,8 @@ def test_hc_up_gate_mix_index_blocking_is_bit_identical(hc, hidden, lowrank, blo
 @requires_cuda
 @pytest.mark.parametrize("rows, width", [(640, 2560), (40, 64)])
 def test_decode_gemv_silu_input_is_bit_identical_to_the_pair(rows, width):
-    from freetoken.kernel.triton.activation import silu_and_mul
-    from freetoken.kernel.triton.decode_gemv import decode_gemv
+    from kernel_inference.kernel.triton.activation import silu_and_mul
+    from kernel_inference.kernel.triton.decode_gemv import decode_gemv
 
     gen = torch.Generator(device="cuda").manual_seed(13)
     weight = (torch.randn(width, rows, generator=gen, device="cuda") * 0.05).bfloat16()
@@ -326,7 +326,7 @@ def test_decode_gemv_silu_input_is_bit_identical_to_the_pair(rows, width):
 @requires_cuda
 @pytest.mark.parametrize("heads, head_dim, width", [(24, 256, 2560), (3, 64, 40)])
 def test_decode_gemv_gate_input_is_bit_identical_to_the_chain(heads, head_dim, width):
-    from freetoken.kernel.triton.decode_gemv import decode_gemv
+    from kernel_inference.kernel.triton.decode_gemv import decode_gemv
 
     gen = torch.Generator(device="cuda").manual_seed(17)
     weight = (torch.randn(width, heads * head_dim, generator=gen, device="cuda") * 0.05).bfloat16()
@@ -342,8 +342,8 @@ def test_decode_gemv_gate_input_is_bit_identical_to_the_chain(heads, head_dim, w
 @requires_cuda
 @pytest.mark.parametrize("hidden, hc, topk, shared_norm", [(2560, 4, 10, True), (96, 4, 3, False)])
 def test_route_combine_then_rmsnorm_is_bit_identical_to_the_pair(hidden, hc, topk, shared_norm):
-    from freetoken.kernel.triton.hc import hc_combine_then_rmsnorm, hc_route_combine_then_rmsnorm
-    from freetoken.kernel.triton.moe_shared_gate import sum_gate_mul_add
+    from kernel_inference.kernel.triton.hc import hc_combine_then_rmsnorm, hc_route_combine_then_rmsnorm
+    from kernel_inference.kernel.triton.moe_shared_gate import sum_gate_mul_add
 
     gen = torch.Generator(device="cuda").manual_seed(19)
     weight = torch.randn(hidden if shared_norm else hc * hidden, generator=gen, device="cuda").bfloat16()
@@ -363,8 +363,8 @@ def test_merged_router_shared_decode_is_bit_identical():
     """A paired decode projection retains the checkpoint storage and agrees with separate calls."""
     import copy
 
-    from freetoken.models.qwen4_exp.moe import Qwen4ExpMoE
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.models.qwen4_exp.moe import Qwen4ExpMoE
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     config = _config()
     device, dtype = torch.device("cuda"), torch.bfloat16
@@ -389,7 +389,7 @@ def test_merged_router_shared_decode_is_bit_identical():
 @requires_cuda
 @pytest.mark.parametrize("first_n, second_n, width", [(1280, 512, 2560), (96, 37, 640), (12, 7, 10240)])
 def test_paired_decode_gemv_matches_separate_calls_with_distinct_strides(first_n, second_n, width):
-    from freetoken.kernel.triton.decode_gemv import decode_gemv, decode_gemv_pair
+    from kernel_inference.kernel.triton.decode_gemv import decode_gemv, decode_gemv_pair
 
     gen = torch.Generator(device="cuda").manual_seed(29)
     first = torch.randn(first_n, width + 8, generator=gen, device="cuda", dtype=torch.bfloat16)[:, :width]
@@ -403,8 +403,8 @@ def test_paired_decode_gemv_matches_separate_calls_with_distinct_strides(first_n
 @requires_cuda
 @pytest.mark.parametrize("hidden, topk", [(2560, 10), (64, 2)])
 def test_sum_gate_mul_add_is_bit_identical_to_the_pair(hidden, topk):
-    from freetoken.kernel.moe_impl import moe_sum_reduce_triton
-    from freetoken.kernel.triton.moe_shared_gate import shared_gate_mul_add, sum_gate_mul_add
+    from kernel_inference.kernel.moe_impl import moe_sum_reduce_triton
+    from kernel_inference.kernel.triton.moe_shared_gate import shared_gate_mul_add, sum_gate_mul_add
 
     gen = torch.Generator(device="cuda").manual_seed(16)
     for scale in (0.01, 1.0, 30.0):
@@ -568,8 +568,8 @@ def test_ple_forward_matches_hf():
 
 
 def _fresh_ctx(**fields):
-    import freetoken.core as core
-    from freetoken.core import Context, set_global_ctx
+    import kernel_inference.core as core
+    from kernel_inference.core import Context, set_global_ctx
 
     core._GLOBAL_CTX = None  # test-only: each scenario builds its own ctx
     ctx = Context(page_size=64)
@@ -628,8 +628,8 @@ def _hf_attention(x, attn, config, positions):
 @requires_cuda
 def test_qsa_layer_matches_hf_dense():
     """The QSA layer under the dense oracle backend equals HF attention, and freezes what the indexer hands the backend."""
-    from freetoken.models.qwen4_exp.attention import Qwen4ExpAttention, TorchDenseQSAReference
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.models.qwen4_exp.attention import Qwen4ExpAttention, TorchDenseQSAReference
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     torch.manual_seed(6)
     config = _config()
@@ -674,7 +674,7 @@ class _StubLinearMixer(BaseOP):
 
 @pytest.mark.parametrize("prefill", [False, True])
 def test_shadow_predictor_reads_residual_before_attention(prefill):
-    from freetoken.models.qwen4_exp.model import Qwen4ExpDecoderLayer
+    from kernel_inference.models.qwen4_exp.model import Qwen4ExpDecoderLayer
 
     forecasts = []
     mixer = SimpleNamespace(mix=lambda x: (x * 2, None),
@@ -696,8 +696,8 @@ def test_shadow_predictor_reads_residual_before_attention(prefill):
 @requires_cuda
 @pytest.mark.parametrize("rows", [1, 3])
 def test_predictor_forecast_mix_matches_model_mixer(tmp_path, rows):
-    from freetoken.moe.qwen4_predictor import Qwen4Predictor
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.moe.qwen4_predictor import Qwen4Predictor
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     config = _config()
     device, dtype = torch.device("cuda"), torch.bfloat16
@@ -723,9 +723,9 @@ def test_predictor_forecast_mix_matches_model_mixer(tmp_path, rows):
 @pytest.mark.parametrize("prediction", [False, True])
 def test_shared_expert_gate_fusion_matches_eager(tmp_path, prediction):
     """Qwen4ExpMoE only swaps qwen3_5's gemv+sigmoid+mul+add gate chain for two triton kernels."""
-    from freetoken.models.qwen3_5_moe.moe import Qwen3_5MoE
-    from freetoken.models.qwen4_exp.moe import Qwen4ExpMoE
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.models.qwen3_5_moe.moe import Qwen3_5MoE
+    from kernel_inference.models.qwen4_exp.moe import Qwen4ExpMoE
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     config = _config()
     device, dtype = torch.device("cuda"), torch.bfloat16
@@ -736,7 +736,7 @@ def test_shared_expert_gate_fusion_matches_eager(tmp_path, prediction):
 
     x = torch.randn(6, config.hidden_size, device=device, dtype=dtype) * 0.5
     if prediction:
-        from freetoken.moe.qwen4_predictor import Qwen4Predictor
+        from kernel_inference.moe.qwen4_predictor import Qwen4Predictor
 
         path = tmp_path / "qwen-predictor.pt"
         torch.save(dict(format_version=1, architecture="warm-router-linear",
@@ -771,7 +771,7 @@ def test_shared_expert_gate_fusion_matches_eager(tmp_path, prediction):
 @pytest.mark.parametrize("num_tokens,hidden", [(1, 2560), (7, 640)])
 def test_shared_gate_kernels_match_torch(num_tokens, hidden, dtype):
     """Shipping hidden size for the two shared-gate kernels, against the torch chain they replace."""
-    from freetoken.kernel.triton.moe_shared_gate import shared_gate_mul_add, shared_gate_sigmoid
+    from kernel_inference.kernel.triton.moe_shared_gate import shared_gate_mul_add, shared_gate_sigmoid
 
     gen = torch.Generator(device="cuda").manual_seed(hidden + num_tokens)
     kw = {"generator": gen, "device": "cuda", "dtype": dtype}
@@ -792,11 +792,11 @@ def test_shared_gate_kernels_match_torch(num_tokens, hidden, dtype):
 @requires_cuda
 def test_decoder_stack_prefill_and_decode(monkeypatch):
     """Ragged bs=3 prefill then a bs=3 decode step through the whole model with dummy weights."""
-    from freetoken.kvcache.linear_state_pool import LinearStatePool
-    from freetoken.models.qwen4_exp import model as model_module
-    from freetoken.models.qwen4_exp.attention import TorchDenseQSAReference
-    from freetoken.models.qwen4_exp.ple import GpuResidentTable
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.kvcache.linear_state_pool import LinearStatePool
+    from kernel_inference.models.qwen4_exp import model as model_module
+    from kernel_inference.models.qwen4_exp.attention import TorchDenseQSAReference
+    from kernel_inference.models.qwen4_exp.ple import GpuResidentTable
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     torch.manual_seed(8)
     config = _config()

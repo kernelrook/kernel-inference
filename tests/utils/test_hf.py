@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import pytest
 
-from freetoken.utils.hf import cached_load_hf_config, load_generation_sampling
+from kernel_inference.utils.hf import cached_load_hf_config, load_generation_sampling
 
 
 def _checkpoint(path, model_type: str, dtype: str, rope_parameters: dict) -> str:

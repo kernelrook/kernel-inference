@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from freetoken.kvcache.radix_cache import RadixCacheHandle
+from kernel_inference.kvcache.radix_cache import RadixCacheHandle
 
 from .adapters import ids_tensor, node_end_path, node_path_slots, slots_tensor
 from .driver import CacheSpec, Session

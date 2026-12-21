@@ -9,14 +9,14 @@ from types import SimpleNamespace
 
 import torch
 
-from freetoken.core import Batch, Req, SamplingParams
-from freetoken.kvcache.linear_state_pool import LinearStatePool
-from freetoken.models.config import LinearGatedDeltaGroupConfig
-from freetoken.scheduler.cache import CacheManager
-from freetoken.scheduler.decode import DecodeManager
-from freetoken.scheduler.prefill import PrefillManager
-from freetoken.scheduler.scheduler import Scheduler
-from freetoken.scheduler.table import TableManager
+from kernel_inference.core import Batch, Req, SamplingParams
+from kernel_inference.kvcache.linear_state_pool import LinearStatePool
+from kernel_inference.models.config import LinearGatedDeltaGroupConfig
+from kernel_inference.scheduler.cache import CacheManager
+from kernel_inference.scheduler.decode import DecodeManager
+from kernel_inference.scheduler.prefill import PrefillManager
+from kernel_inference.scheduler.scheduler import Scheduler
+from kernel_inference.scheduler.table import TableManager
 
 K = 3
 PROMPT = 12

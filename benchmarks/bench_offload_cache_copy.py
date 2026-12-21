@@ -16,8 +16,8 @@ from dataclasses import dataclass
 
 import torch
 
-from freetoken.gpu_select import assign_gpu, bind_assigned_gpu, single_gpu_arg
-from freetoken.moe.offload_cache import _BANK_SCHEMAS, OffloadMoeCache
+from kernel_inference.gpu_select import assign_gpu, bind_assigned_gpu, single_gpu_arg
+from kernel_inference.moe.offload_cache import _BANK_SCHEMAS, OffloadMoeCache
 
 
 LAYER_ID = 0

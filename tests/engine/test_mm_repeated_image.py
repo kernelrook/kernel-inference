@@ -19,9 +19,9 @@ pytestmark = [
 _SCRIPT = """
 import io, sys, torch
 from PIL import Image
-from freetoken.core import SamplingParams
-from freetoken.llm import LLM
-from freetoken.mm.config import MultimodalConfig
+from kernel_inference.core import SamplingParams
+from kernel_inference.llm import LLM
+from kernel_inference.mm.config import MultimodalConfig
 
 checkpoint, storage = sys.argv[1], sys.argv[2]
 llm = LLM(model_path=checkpoint, dtype=torch.bfloat16, attention_backend="auto", max_running_req=1, cuda_graph_max_bs=1,

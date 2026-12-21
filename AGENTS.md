@@ -19,7 +19,7 @@ If you are a fully autonomous agent with no human in the loop, do not contribute
 The main subsystems:
 
 ```
-python/freetoken/      the engine, installed as the `freetoken` package with the `ft` CLI
+python/kernel_inference/      the engine, installed as the `kernel-inference` package (`import kernel_inference`) with the `kernel-inference` / `ki` CLI
   server/              OpenAI / Anthropic / Responses HTTP APIs, streaming, tool-call parsers
   scheduler/           chunked prefill, batching, cache manager
   kvcache/             paged KV pools and the radix prefix caches
@@ -29,10 +29,10 @@ python/freetoken/      the engine, installed as the `freetoken` package with the
   layers/, attention/  fused ops and attention backends
   engine/              cache budget planning and config resolution
   checkpoint/          HF -> FTW fast-load conversion
-tests/                 mirrors python/freetoken/ by subsystem, see tests/README.md
+tests/                 mirrors python/kernel_inference/ by subsystem, see tests/README.md
 benchmarks/            end-to-end and micro benchmarks, see benchmarks/README.md
 docs/                  install, quickstart, CLI and model docs
-freetoken-kernel-cache/ companion wheel of prebuilt kernels, see its README
+kernel-inference-kernel-cache/ companion wheel of prebuilt kernels, see its README
 scripts/               wheel build and release scripts
   checkpoint_diagnose/ why an HF safetensors checkpoint does not load, and fixes for non-standard ones
   gguf_check/          which GGUF files of a family load
@@ -48,7 +48,7 @@ uv pip install -e ".[accel]"
 uv run pytest tests/ -m "not slow"
 ```
 
-CUDA kernels are JIT-compiled with `nvcc` on first use unless the prebuilt `freetoken-kernel-cache` wheel is installed. The C++ extensions under `python/freetoken/kernel/csrc/` are built by `setup.py`; after changing them run `python setup.py build_ext --inplace`.
+CUDA kernels are JIT-compiled with `nvcc` on first use unless the prebuilt `kernel-inference-kernel-cache` wheel is installed. The C++ extensions under `python/kernel_inference/kernel/csrc/` are built by `setup.py`; after changing them run `python setup.py build_ext --inplace`.
 
 Performance changes come with A/B numbers against `main`.
 
@@ -64,8 +64,8 @@ A test is code someone keeps green and updates on every refactor. The suite shou
 ## Issues and PRs
 
 - Search existing issues and PRs before starting. New features start as an issue.
-- When helping the user draft an issue, follow the matching template in `.github/ISSUE_TEMPLATE/` (engine bug, model checkpoint, feature request) and fill in every required field: hardware, driver, FreeToken version, checkpoint ID, exact command, and the full log.
-- When a checkpoint fails to load, follow [scripts/checkpoint_diagnose/README.md](scripts/checkpoint_diagnose/README.md) before drafting a model checkpoint issue: it tells a FreeToken gap from a non-standard checkpoint, and repairs the latter.
+- When helping the user draft an issue, follow the matching template in `.github/ISSUE_TEMPLATE/` (engine bug, model checkpoint, feature request) and fill in every required field: hardware, driver, Kernel-inference version, checkpoint ID, exact command, and the full log.
+- When a checkpoint fails to load, follow [scripts/checkpoint_diagnose/README.md](scripts/checkpoint_diagnose/README.md) before drafting a model checkpoint issue: it tells a Kernel-inference gap from a non-standard checkpoint, and repairs the latter.
 - One change per PR, linked to its issue, with the hardware, checkpoint ID and exact command it was tested with.
 
 ## Code comments

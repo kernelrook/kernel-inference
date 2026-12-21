@@ -1,7 +1,7 @@
 """HF ground truth for the PLE parity tests, run as a script under the transformers-main venv.
 
 ``transformers`` in the serving venv predates ``models/qwen4_exp``, so the reference classes cannot
-be imported next to FreeToken. ``test_ple.py`` spawns this file with the reference interpreter:
+be imported next to Kernel-inference. ``test_ple.py`` spawns this file with the reference interpreter:
 ``python test_ple_hf_ref.py spec.json inputs.npz out.npz``. It holds no tests; every import is
 inside ``main`` so pytest can still collect the module.
 """

@@ -8,17 +8,17 @@ import torch
 if not torch.cuda.is_available():  # pragma: no cover
     pytest.skip("CUDA required", allow_module_level=True)
 
-from freetoken.kvcache.bsa_pool import BSAKVCache
+from kernel_inference.kvcache.bsa_pool import BSAKVCache
 
 DEV = torch.device("cuda")
 
 
 @pytest.fixture(autouse=True)
 def _tp(monkeypatch):
-    from freetoken.distributed.info import DistributedInfo
+    from kernel_inference.distributed.info import DistributedInfo
 
     monkeypatch.setattr(
-        "freetoken.kvcache.mha_pool.get_tp_info",
+        "kernel_inference.kvcache.mha_pool.get_tp_info",
         lambda: DistributedInfo(rank=0, size=1),
     )
 
@@ -76,8 +76,8 @@ def test_unit_bytes_matches_cost_model():
 
 
 def test_factory_builds_bsa_pool():
-    from freetoken.kvcache import create_kvcache_pool
-    from freetoken.models.config import FullAttentionGroupConfig, ModelConfig, RotaryConfig
+    from kernel_inference.kvcache import create_kvcache_pool
+    from kernel_inference.models.config import FullAttentionGroupConfig, ModelConfig, RotaryConfig
 
     rotary = RotaryConfig(head_dim=128, rotary_dim=64, max_position=4096, base=1e4, scaling=None)
     cfg = ModelConfig(

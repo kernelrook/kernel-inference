@@ -10,16 +10,16 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
 
-from freetoken.daemon import proxy
-from freetoken.daemon.accounting import (
+from kernel_inference.daemon import proxy
+from kernel_inference.daemon.accounting import (
     AccountingOutbox,
     AccountingOutboxError,
     AccountingPrepareError,
 )
-from freetoken.daemon.app import build_app
-from freetoken.daemon.logring import LogRing
-from freetoken.daemon.pidfile import ServeState, ServeStateStore
-from freetoken.daemon.serve_manager import Conflict, ExitInfo, ServeManager, spawn_serve
+from kernel_inference.daemon.app import build_app
+from kernel_inference.daemon.logring import LogRing
+from kernel_inference.daemon.pidfile import ServeState, ServeStateStore
+from kernel_inference.daemon.serve_manager import Conflict, ExitInfo, ServeManager, spawn_serve
 
 
 # --------------------------------------------------------------------------- test doubles

@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.distributed import set_tp_info, try_get_tp_info
+from kernel_inference.distributed import set_tp_info, try_get_tp_info
 
 EOS = 7
 VOCAB = 512
@@ -102,7 +102,7 @@ def toy_hf_config(num_layers: int = 4, **text_overrides) -> SimpleNamespace:
 
 def hash_constants(args):
     """Checkpoint-shape int64 hash tensors, derived like the dummy-weight path."""
-    from freetoken.models.qwen4_exp.ple import derive_ngram_hash_constants
+    from kernel_inference.models.qwen4_exp.ple import derive_ngram_hash_constants
 
     multipliers, sizes, offsets = derive_ngram_hash_constants(
         vocab_size=VOCAB,
@@ -115,7 +115,7 @@ def hash_constants(args):
 
 
 def parsed_config(**kwargs):
-    from freetoken.models.qwen4_exp.config import parse_config
+    from kernel_inference.models.qwen4_exp.config import parse_config
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)
@@ -123,8 +123,8 @@ def parsed_config(**kwargs):
 
 
 def fresh_ctx(page_size: int = 64, **fields):
-    import freetoken.core as core
-    from freetoken.core import Context, set_global_ctx
+    import kernel_inference.core as core
+    from kernel_inference.core import Context, set_global_ctx
 
     core._GLOBAL_CTX = None  # test-only: each scenario builds its own ctx
     ctx = Context(page_size=page_size)
@@ -156,8 +156,8 @@ class Fixture:
         page_size: int = 64,
         num_speculative_tokens: int = 0,
     ) -> None:
-        from freetoken.attention.qsa_sparse import QSASparseAttnBackend
-        from freetoken.kvcache import create_kvcache_pool
+        from kernel_inference.attention.qsa_sparse import QSASparseAttnBackend
+        from kernel_inference.kvcache import create_kvcache_pool
 
         self.config = config
         self.device = torch.device(device)
@@ -185,8 +185,8 @@ class Fixture:
         self._free = list(range(num_pages))
 
     def layer(self, layer_id: int, seed: int = 1):
-        from freetoken.models.qwen4_exp.attention import Qwen4ExpAttention
-        from freetoken.utils.torch_utils import torch_dtype
+        from kernel_inference.models.qwen4_exp.attention import Qwen4ExpAttention
+        from kernel_inference.utils.torch_utils import torch_dtype
 
         with torch.device(self.device), torch_dtype(self.dtype):
             attn = Qwen4ExpAttention(self.config, layer_id=layer_id)
@@ -247,7 +247,7 @@ class Fixture:
 
 def selection_spy(monkeypatch, backend) -> dict:
     """Record the expanded token selection of every ``_select`` call."""
-    from freetoken.attention.qsa_sparse import QSASparseAttnBackend
+    from kernel_inference.attention.qsa_sparse import QSASparseAttnBackend
 
     seen: dict[str, torch.Tensor] = {}
     original = QSASparseAttnBackend._select
@@ -344,9 +344,9 @@ LOVEDHEART_NVFP4_FP8 = mixed_precision_quant(gdn_layers=(0,), attn_layers=(3,), 
 
 def install_quant_config(model_path: str) -> None:
     """Install ``model_path``'s QuantConfig process-wide, as EngineConfig does before the reader runs."""
-    from freetoken.layers.quantization import set_quant_config
-    from freetoken.models.register import checkpoint_quant_config, get_model_spec
-    from freetoken.utils import cached_load_hf_config
+    from kernel_inference.layers.quantization import set_quant_config
+    from kernel_inference.models.register import checkpoint_quant_config, get_model_spec
+    from kernel_inference.utils import cached_load_hf_config
 
     hf = cached_load_hf_config(model_path)
     set_quant_config(checkpoint_quant_config(model_path, hf, get_model_spec(hf.architectures[0])))
@@ -354,12 +354,12 @@ def install_quant_config(model_path: str) -> None:
 
 def meta_state_dict(model_path: str) -> dict[str, torch.Tensor]:
     """State dict of the model the engine builds for ``model_path`` (experts offloaded), on the meta device."""
-    from freetoken.engine.config import EngineConfig
-    from freetoken.engine.engine import _decode_target
-    from freetoken.layers import rotary
-    from freetoken.mm.config import ENCODER_KINDS, MultimodalConfig
-    from freetoken.models import create_model
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.engine.config import EngineConfig
+    from kernel_inference.engine.engine import _decode_target
+    from kernel_inference.layers import rotary
+    from kernel_inference.mm.config import ENCODER_KINDS, MultimodalConfig
+    from kernel_inference.models import create_model
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)

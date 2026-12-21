@@ -24,15 +24,15 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.moe.cache_policy import available_policies, create_policy
-from freetoken.moe.exp_score import (
+from kernel_inference.moe.cache_policy import available_policies, create_policy
+from kernel_inference.moe.exp_score import (
     DEFAULT_EXP_SCORE_DECAY,
     DEFAULT_EXP_SCORE_LAM,
     exp_score_value,
     select_exp_score_victims,
 )
-from freetoken.moe.exp_score_policy import ExpScorePolicy
-from freetoken.moe.offload_cache import OffloadMoeCache
+from kernel_inference.moe.exp_score_policy import ExpScorePolicy
+from kernel_inference.moe.offload_cache import OffloadMoeCache
 
 
 @pytest.mark.parametrize("device", ["cpu", "cuda"])
@@ -200,7 +200,7 @@ def test_exp_score_freq_decay_halves():
     cache = _make_cache()
     p = create_policy("exp-score", cache=cache, freq_decay_interval=2)
     req = torch.tensor([0, 1], dtype=torch.int32)
-    from freetoken.moe.cache_policy import AccessObservation
+    from kernel_inference.moe.cache_policy import AccessObservation
 
     def obs(layer=0, required=req):
         return AccessObservation(
@@ -325,7 +325,7 @@ def test_exp_score_end_to_end_evicts_cold_first():
     policy = cache.policy
     assert isinstance(policy, ExpScorePolicy)
 
-    from freetoken.moe.cache_policy import AccessObservation
+    from kernel_inference.moe.cache_policy import AccessObservation
 
     def touch(ids):
         policy.observe_access(

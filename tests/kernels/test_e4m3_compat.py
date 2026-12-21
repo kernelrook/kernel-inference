@@ -47,7 +47,7 @@ def test_rocm_host_and_compile_time_native_gates_match():
     import triton
     import triton.language as tl
 
-    from freetoken.kernel.triton.e4m3_compat import e4m3_native, e4m3_native_cx
+    from kernel_inference.kernel.triton.e4m3_compat import e4m3_native, e4m3_native_cx
 
     @triton.jit
     def gate_kernel(output):
@@ -73,7 +73,7 @@ class TestPrimitives:
     def test_decode_f32_bitexact(self):
         import triton
         import triton.language as tl
-        from freetoken.kernel.triton.e4m3_compat import e4m3_u8_to_f32
+        from kernel_inference.kernel.triton.e4m3_compat import e4m3_u8_to_f32
 
         @triton.jit
         def k(v_ptr, o_ptr, BLOCK: tl.constexpr):
@@ -92,7 +92,7 @@ class TestPrimitives:
     def test_decode_f16_x128_bitexact(self):
         import triton
         import triton.language as tl
-        from freetoken.kernel.triton.e4m3_compat import e4m3_u8_to_f16_x128
+        from kernel_inference.kernel.triton.e4m3_compat import e4m3_u8_to_f16_x128
 
         @triton.jit
         def k(v_ptr, o_ptr, BLOCK: tl.constexpr):
@@ -110,7 +110,7 @@ class TestPrimitives:
     def test_round_to_grid_bitexact(self, native_cast):
         import triton
         import triton.language as tl
-        from freetoken.kernel.triton.e4m3_compat import f32_to_e4m3, round_e4m3
+        from kernel_inference.kernel.triton.e4m3_compat import f32_to_e4m3, round_e4m3
 
         @triton.jit
         def k(x_ptr, y_ptr, N, BLOCK: tl.constexpr, NATIVE_CAST: tl.constexpr):
@@ -143,23 +143,23 @@ class TestPrimitives:
 # Shared emit path: every affected wrapper, deterministic inputs.
 # ======================================================================================
 def _emit_all(path: str) -> None:
-    from freetoken.kernel.triton.e4m3_compat import e4m3_native
-    from freetoken.kernel.triton.dsv4.fp8_linear import (
+    from kernel_inference.kernel.triton.e4m3_compat import e4m3_native
+    from kernel_inference.kernel.triton.dsv4.fp8_linear import (
         act_quant_fp8, act_quant_fp8_inplace, act_quant_fp8_roundtrip,
         block_fp8_linear as dsv4_block_fp8_linear, fp4_act_quant_inplace,
     )
-    from freetoken.kernel.triton.fp8_pertensor_linear import fp8_pertensor_linear
-    from freetoken.kernel.triton.fp8_block_linear import (
+    from kernel_inference.kernel.triton.fp8_pertensor_linear import fp8_pertensor_linear
+    from kernel_inference.kernel.triton.fp8_block_linear import (
         block_fp8_linear, per_token_group_quant_fp8,
     )
-    from freetoken.kernel.triton.fp8_blockscale_moe import (
+    from kernel_inference.kernel.triton.fp8_blockscale_moe import (
         fused_experts_decode_fp8_blockscale, fused_experts_fp8_blockscale,
     )
-    from freetoken.kernel.triton.nvfp4_linear import (
+    from kernel_inference.kernel.triton.nvfp4_linear import (
         nvfp4_dense_linear, nvfp4_dense_linear_t, nvfp4_transpose_resident,
     )
-    from freetoken.kernel.triton.nvfp4_dequant import dequant_nvfp4
-    from freetoken.moe.fused_nvfp4 import (
+    from kernel_inference.kernel.triton.nvfp4_dequant import dequant_nvfp4
+    from kernel_inference.moe.fused_nvfp4 import (
         fused_experts_decode_nvfp4_marlin, fused_experts_decode_nvfp4_serial,
         fused_experts_nvfp4,
     )
@@ -258,10 +258,10 @@ def _emit_all(path: str) -> None:
 
 
 def _child_env(tmp_path, **extra) -> dict:
-    import freetoken
+    import kernel_inference
 
     env = os.environ.copy()
-    pkg_root = os.path.dirname(os.path.dirname(freetoken.__file__))
+    pkg_root = os.path.dirname(os.path.dirname(kernel_inference.__file__))
     env["PYTHONPATH"] = pkg_root + os.pathsep + env.get("PYTHONPATH", "")
     env["TRITON_CACHE_DIR"] = str(tmp_path / "triton-cache")
     env.update(extra)
@@ -328,7 +328,7 @@ def _gate_main(arch: int) -> None:
     # launches them -- unlike triton there is no warmup hook, so force the triton
     # fallbacks instead. sgl_kernel ships multi-arch fatbins and loads by the real
     # device, so it needs no such treatment.
-    import freetoken.kernel.backend as backend
+    import kernel_inference.kernel.backend as backend
 
     backend.is_flashinfer_installed = lambda: False
 

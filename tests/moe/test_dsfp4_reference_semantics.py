@@ -79,7 +79,7 @@ def _inputs(T, device, seed=1):
 
 @pytest.mark.parametrize("block", [32, 128])
 def test_gemv_path_matches_the_transcription(block):
-    from freetoken.moe.fused_ds_fp4 import routed_experts_fp4
+    from kernel_inference.moe.fused_ds_fp4 import routed_experts_fp4
 
     banks = _banks("cuda")
     x, slots, w = _inputs(6, "cuda")
@@ -93,8 +93,8 @@ def test_cpu_executor_matches_the_transcription(block):
     """The ``ds_fp4`` CPU executor (cpu / hybrid decode) implements the same contract as the GPU path."""
     from types import SimpleNamespace
 
-    from freetoken.kernel.pinned import alloc_pinned_tensor
-    from freetoken.moe.cpu_executor import CpuMoeExecutor
+    from kernel_inference.kernel.pinned import alloc_pinned_tensor
+    from kernel_inference.moe.cpu_executor import CpuMoeExecutor
 
     gu_p, gu_s, dn_p, dn_s = _banks("cuda")
     pinned = {}
@@ -114,7 +114,7 @@ def test_cpu_executor_matches_the_transcription(block):
 
 
 def test_grouped_prefill_path_matches_the_transcription():
-    from freetoken.moe import fused_ds_fp4
+    from kernel_inference.moe import fused_ds_fp4
 
     banks = _banks("cuda")
     x, slots, w = _inputs(64, "cuda")
@@ -131,9 +131,9 @@ def test_inactive_routes_contribute_zero_without_reading_their_slots(block):
     active routes and the CPU executor's output for the same split."""
     from types import SimpleNamespace
 
-    from freetoken.kernel.pinned import alloc_pinned_tensor
-    from freetoken.moe.cpu_executor import CpuMoeExecutor
-    from freetoken.moe.fused_ds_fp4 import routed_experts_fp4
+    from kernel_inference.kernel.pinned import alloc_pinned_tensor
+    from kernel_inference.moe.cpu_executor import CpuMoeExecutor
+    from kernel_inference.moe.fused_ds_fp4 import routed_experts_fp4
 
     gu_p, gu_s, dn_p, dn_s = (t.clone() for t in _banks("cuda"))
     x, slots, w = _inputs(2, "cuda")

@@ -28,7 +28,7 @@ DEV = "cuda"
 
 
 def _args(num_layers=1):
-    from freetoken.models.glm5_next.args import Glm5NextArgs
+    from kernel_inference.models.glm5_next.args import Glm5NextArgs
 
     return Glm5NextArgs(
         hidden_size=32, num_heads=H,
@@ -51,8 +51,8 @@ def _args(num_layers=1):
 
 @pytest.fixture()
 def harness(monkeypatch):
-    from freetoken.attention.dsa_indexer_kpool import Glm5NextDSABackend
-    from freetoken.kvcache.dsa_pool import KpoolDSAKVCache
+    from kernel_inference.attention.dsa_indexer_kpool import Glm5NextDSABackend
+    from kernel_inference.kvcache.dsa_pool import KpoolDSAKVCache
 
     pool = KpoolDSAKVCache(
         latent_dim=LATENT, num_layers=1, num_pages=8, page_size=64,
@@ -63,7 +63,7 @@ def harness(monkeypatch):
     page_table = torch.full((4, 512), -1, dtype=torch.int32, device=DEV)
     page_table[0, :512] = torch.arange(512, dtype=torch.int32, device=DEV)
     ctx = SimpleNamespace(kv_cache=pool, page_table=page_table)
-    monkeypatch.setattr("freetoken.attention.dsa.get_global_ctx", lambda: ctx)
+    monkeypatch.setattr("kernel_inference.attention.dsa.get_global_ctx", lambda: ctx)
 
     config = SimpleNamespace(
         glm5_args=_args(), glm_dsa_args=None, num_qo_heads=H,
@@ -113,7 +113,7 @@ def _rand_seq(total, seed=1):
 
 
 def _run(backend, batch, d, sl, ape):
-    from freetoken.attention.dsa import DSAIndexerInputs
+    from kernel_inference.attention.dsa import DSAIndexerInputs
 
     t = batch.positions.shape[0]
     backend.prepare_metadata(batch)
@@ -222,7 +222,7 @@ def test_decode_completion_and_selection(harness):
 def test_sparse_batch_with_sub_pool_request(harness):
     """A sparse prefill batch may carry a request shorter than one pool: it has nothing
     to score and must come out as the dense (tail-only) attention over its own rows."""
-    from freetoken.attention import dsa as dsa_mod
+    from kernel_inference.attention import dsa as dsa_mod
 
     backend, pool, ape = harness
     dsa_mod.get_global_ctx().page_table[1, :64] = torch.arange(
@@ -278,7 +278,7 @@ def test_chunked_prefill_mid_pool_start(harness):
 def test_interleaved_decode_requests_do_not_pollute_rings(harness):
     """Two requests decoding in alternation: tail rings and shadow rows are keyed
     by table_idx, so neither request's pools may absorb the other's raw K/gate."""
-    from freetoken.attention import dsa as dsa_mod
+    from kernel_inference.attention import dsa as dsa_mod
 
     backend, pool, ape = harness
     dsa_mod.get_global_ctx().page_table[1, :128] = torch.arange(
@@ -333,7 +333,7 @@ def test_padding_and_empty_batch_leave_shadow_rows_clean():
     (padding request == -1, or a pool that cannot close yet) must land only on
     their designated scratch rows -- the shadow region and the rings stay clean.
     An empty batch is a no-op."""
-    from freetoken.kernel.triton.kpool_compress import kpool_compress_store
+    from kernel_inference.kernel.triton.kpool_compress import kpool_compress_store
 
     shadow_n, n_req = 8, 2
     slab = torch.full((shadow_n + n_req, DI), 7.0, dtype=torch.bfloat16, device=DEV)

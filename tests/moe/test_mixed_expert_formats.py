@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.distributed import set_tp_info, try_get_tp_info
+from kernel_inference.distributed import set_tp_info, try_get_tp_info
 
 cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
@@ -30,8 +30,8 @@ def _init_tp():
 
 
 def _layer(layer_id: int, fmt: str):
-    from freetoken.layers.moe import OffloadMoELayer
-    from freetoken.layers.quantization import NoQuantConfig, QuantBackend, QuantConfig, set_quant_backend
+    from kernel_inference.layers.moe import OffloadMoELayer
+    from kernel_inference.layers.quantization import NoQuantConfig, QuantBackend, QuantConfig, set_quant_backend
 
     _init_tp()
     if fmt == "bf16":
@@ -72,7 +72,7 @@ def _pieces(seed: int = 0):
 
 def _reader(pieces, kind):
     """A family reader for one storage form: it yields only the layers stored that way."""
-    from freetoken.layers.quantization import QuantKind
+    from kernel_inference.layers.quantization import QuantKind
 
     want = "bf16" if kind is QuantKind.NONE else "nvfp4"
     for layer, fmt in enumerate(FORMATS):
@@ -107,7 +107,7 @@ def _assert_close(out, ref):
 
 
 def _mixed_banks(pieces, device, layer_sink=None):
-    from freetoken.moe.expert_banks import build_expert_banks, merge_expert_banks, method_groups
+    from kernel_inference.moe.expert_banks import build_expert_banks, merge_expert_banks, method_groups
 
     methods = [_layer(layer, fmt).quant_method for layer, fmt in enumerate(FORMATS)]
     parts = [
@@ -118,9 +118,9 @@ def _mixed_banks(pieces, device, layer_sink=None):
 
 
 def _mixed_cache(device, pieces, *, decode_target="gpu", prefill_overlap=False):
-    from freetoken.moe.offload_cache import OffloadMoeCache, bank_layouts
-    from freetoken.moe.pool_policy import group_layers, make_pools, pool_of_layer, split_slots
-    from freetoken.engine.cache_budget import layer_slot_bytes
+    from kernel_inference.moe.offload_cache import OffloadMoeCache, bank_layouts
+    from kernel_inference.moe.pool_policy import group_layers, make_pools, pool_of_layer, split_slots
+    from kernel_inference.engine.cache_budget import layer_slot_bytes
 
     banks, methods = _mixed_banks(pieces, device)
     slot_bytes = layer_slot_bytes(banks.sources)
@@ -141,10 +141,10 @@ def _mixed_cache(device, pieces, *, decode_target="gpu", prefill_overlap=False):
 
 
 def test_engine_binds_the_most_common_format_and_checks_every_layer():
-    from freetoken.engine.engine import _check_layer_formats, offload_layer_methods, shared_offload_method
-    from freetoken.layers.base import BaseOP
-    from freetoken.layers.quantization import QuantKind
-    from freetoken.moe.expert_banks import ExpertBanks
+    from kernel_inference.engine.engine import _check_layer_formats, offload_layer_methods, shared_offload_method
+    from kernel_inference.layers.base import BaseOP
+    from kernel_inference.layers.quantization import QuantKind
+    from kernel_inference.moe.expert_banks import ExpertBanks
 
     class Model(BaseOP):
         def __init__(self):
@@ -160,7 +160,7 @@ def test_engine_binds_the_most_common_format_and_checks_every_layer():
 
 
 def test_mixed_dummy_banks_merge_the_roles_with_placeholders():
-    from freetoken.moe.expert_banks import load_expert_banks
+    from kernel_inference.moe.expert_banks import load_expert_banks
 
     methods = [_layer(layer, fmt).quant_method for layer, fmt in enumerate(FORMATS)]
     config = SimpleNamespace(num_moe_layers=L, num_experts=E)
@@ -180,8 +180,8 @@ def test_mixed_dummy_banks_merge_the_roles_with_placeholders():
 
 @cuda
 def test_mixed_banks_give_each_reader_its_layers_and_resolve_every_reader_first(monkeypatch):
-    from freetoken.moe import expert_pieces
-    from freetoken.moe.expert_banks import _mixed_expert_banks
+    from kernel_inference.moe import expert_pieces
+    from kernel_inference.moe.expert_banks import _mixed_expert_banks
 
     pieces = _pieces(seed=2)
     methods = [_layer(layer, fmt).quant_method for layer, fmt in enumerate(FORMATS)]
@@ -239,8 +239,8 @@ def test_mixed_layers_decode_and_prefill_through_their_pools():
 
 @cuda
 def test_cpu_executor_computes_each_layer_in_its_format():
-    pytest.importorskip("freetoken.kernel._cpu_moe")
-    from freetoken.moe.cpu_executor import CpuMoeExecutor
+    pytest.importorskip("kernel_inference.kernel._cpu_moe")
+    from kernel_inference.moe.cpu_executor import CpuMoeExecutor
 
     torch.manual_seed(1)
     device = torch.device("cuda")
@@ -267,8 +267,8 @@ def test_cpu_executor_computes_each_layer_in_its_format():
 
 @cuda
 def test_ftw_stores_each_layers_own_banks(tmp_path):
-    from freetoken.checkpoint.convert import _ConvertSink
-    from freetoken.checkpoint.ftw import FTWWriter, load_ftw_banks
+    from kernel_inference.checkpoint.convert import _ConvertSink
+    from kernel_inference.checkpoint.ftw import FTWWriter, load_ftw_banks
 
     pieces = _pieces(seed=2)
     reference, _ = _mixed_banks(pieces, torch.device("cuda"))

@@ -13,13 +13,13 @@ import pytest
 import torch
 from safetensors.torch import save_file
 
-from freetoken.distributed import set_tp_info, try_get_tp_info
-from freetoken.layers.quantization import QuantKind, set_quant_config
-from freetoken.models.nvfp4_banks import iter_nvfp4_expert_pieces
-from freetoken.models.qwen3_5_moe.config import parse_config
-from freetoken.models.qwen3_5_moe.weight import iter_expert_pieces, iter_weights, nvfp4_expert_spec
-from freetoken.models.register import checkpoint_quant_config, get_model_spec
-from freetoken.utils import cached_load_hf_config
+from kernel_inference.distributed import set_tp_info, try_get_tp_info
+from kernel_inference.layers.quantization import QuantKind, set_quant_config
+from kernel_inference.models.nvfp4_banks import iter_nvfp4_expert_pieces
+from kernel_inference.models.qwen3_5_moe.config import parse_config
+from kernel_inference.models.qwen3_5_moe.weight import iter_expert_pieces, iter_weights, nvfp4_expert_spec
+from kernel_inference.models.register import checkpoint_quant_config, get_model_spec
+from kernel_inference.utils import cached_load_hf_config
 
 H, V = 128, 256  # hidden_size (every block-fp8 projection needs in/out multiples of 128), vocab
 KH, VH, HD = 2, 4, 64  # GDN key / value heads, head dim: qkv rows 512, z rows 256, b|a rows 4 each
@@ -326,12 +326,12 @@ def _load(folder: str, *, experts: bool = False, vision: bool = True) -> dict[st
 
 def _meta_state_dict(folder: str, build=None) -> dict[str, torch.Tensor]:
     """State dict of the model the engine builds for ``folder`` (routed experts offloaded), or of ``build(model_config)``, on the meta device."""
-    from freetoken.engine.config import EngineConfig
-    from freetoken.engine.engine import _decode_target
-    from freetoken.layers import rotary
-    from freetoken.mm.config import ENCODER_KINDS, MultimodalConfig
-    from freetoken.models import create_model
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.engine.config import EngineConfig
+    from kernel_inference.engine.engine import _decode_target
+    from kernel_inference.layers import rotary
+    from kernel_inference.mm.config import ENCODER_KINDS, MultimodalConfig
+    from kernel_inference.models import create_model
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     strategy = "offload" if cached_load_hf_config(folder).architectures[0].startswith("Qwen3_5Moe") else "auto"
     config = EngineConfig(model_path=folder, tp_info=try_get_tp_info(), dtype=torch.bfloat16, moe_strategy=strategy,
@@ -634,10 +634,10 @@ def test_mtp_head_fills_the_draft_and_its_experts(checkpoint):
     """The MTP reader fills exactly the draft the engine builds, whose MoE stays resident though the target offloads, and the routed experts keep the form the checkpoint stores."""
     from types import SimpleNamespace
 
-    from freetoken.layers.moe import OffloadMoELayer, iter_moe_layers
-    from freetoken.models.qwen3_5_moe.mtp import Qwen3_5MTPDraft
-    from freetoken.models.qwen3_5_moe.weight import iter_mtp_expert_pieces, iter_mtp_weights
-    from freetoken.spec.mtp.proposer import with_resident_moe
+    from kernel_inference.layers.moe import OffloadMoELayer, iter_moe_layers
+    from kernel_inference.models.qwen3_5_moe.mtp import Qwen3_5MTPDraft
+    from kernel_inference.models.qwen3_5_moe.weight import iter_mtp_expert_pieces, iter_mtp_weights
+    from kernel_inference.spec.mtp.proposer import with_resident_moe
 
     name, folder, raw = checkpoint
     if name not in ("bf16", "fp8_block"):

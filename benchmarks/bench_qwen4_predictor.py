@@ -9,10 +9,10 @@ import subprocess
 import time
 
 import torch
-from freetoken.core import SamplingParams
-from freetoken.llm import LLM as _BaseLLM
-from freetoken.message import DetokenizeMsg
-from freetoken.mm.config import ENCODER_KINDS, MultimodalConfig
+from kernel_inference.core import SamplingParams
+from kernel_inference.llm import LLM as _BaseLLM
+from kernel_inference.message import DetokenizeMsg
+from kernel_inference.mm.config import ENCODER_KINDS, MultimodalConfig
 
 
 class LLM(_BaseLLM):
@@ -113,7 +113,7 @@ TRACE_PROMPTS_EXTRA = [
 
 def install_trace(engine, folder):
     """Record decode-time forecast inputs, router inputs and routing for offline predictor fitting."""
-    from freetoken.core import get_global_ctx
+    from kernel_inference.core import get_global_ctx
 
     predictor = engine.expert_predictor
     layers = engine.model.model.layers.op_list
@@ -158,7 +158,7 @@ def install_trace(engine, folder):
 
 
 def bounded_auto_geometry(geometry, sources, max_bytes):
-    from freetoken.engine.cache_budget import expert_bytes_per_slot
+    from kernel_inference.engine.cache_budget import expert_bytes_per_slot
 
     if geometry[0] * expert_bytes_per_slot(sources) > max_bytes:
         raise ValueError('automatic expert cache exceeds the guarded byte budget')
@@ -232,7 +232,7 @@ def main():
         flags['max_extend_tokens'] = args.max_extend_tokens
     if args.cache_auto:
         flags.update(moe_cache_size=0, moe_cache_auto=True, kv_reserve_tokens=args.context_tokens)
-        from freetoken.engine.engine import Engine
+        from kernel_inference.engine.engine import Engine
 
         resource_plan = json.loads(os.environ['FREETOKEN_RESOURCE_PLAN'])
         if not resource_plan.get('cache_auto'):
@@ -258,7 +258,7 @@ def main():
     restore = None
     if args.capture_logits:
         import importlib.util
-        from freetoken.engine.sample import Sampler
+        from kernel_inference.engine.sample import Sampler
 
         spec = importlib.util.spec_from_file_location('logit_capture', 'scripts/logit_capture.py')
         capture = importlib.util.module_from_spec(spec)
@@ -266,23 +266,23 @@ def main():
         manifest = Path(args.output).with_suffix('.capture.json')
         restore = capture.install_hooks(LLM, Sampler, manifest)
     sources = [Path(__file__), Path('scripts/build_qwen4_predictor.py'),
-        Path('python/freetoken/moe/qwen4_predictor.py'),
-        Path('python/freetoken/moe/gpt_oss_predictor.py'),
-        Path('python/freetoken/moe/gpt_oss_predictor_kernels.py'),
-        Path('python/freetoken/moe/predictor_rank.py'),
-        Path('python/freetoken/moe/gpt_oss_predictor_staging.py'),
-        Path('python/freetoken/models/qwen4_exp/model.py'),
-        Path('python/freetoken/models/qwen4_exp/moe.py'),
-        Path('python/freetoken/models/qwen4_exp/mtp.py'),
-        Path('python/freetoken/engine/engine.py')]
-    sources += sorted(Path('python/freetoken/kernel/triton').rglob('*.py'))
-    sources += [Path(p) for p in ('python/freetoken/layers/moe.py',
-        'python/freetoken/layers/quantization/linear/unquantized.py',
-        'python/freetoken/models/qwen4_exp/hc.py', 'python/freetoken/moe/fused_nvfp4.py',
-        'python/freetoken/moe/offload_cache.py')]
+        Path('python/kernel_inference/moe/qwen4_predictor.py'),
+        Path('python/kernel_inference/moe/gpt_oss_predictor.py'),
+        Path('python/kernel_inference/moe/gpt_oss_predictor_kernels.py'),
+        Path('python/kernel_inference/moe/predictor_rank.py'),
+        Path('python/kernel_inference/moe/gpt_oss_predictor_staging.py'),
+        Path('python/kernel_inference/models/qwen4_exp/model.py'),
+        Path('python/kernel_inference/models/qwen4_exp/moe.py'),
+        Path('python/kernel_inference/models/qwen4_exp/mtp.py'),
+        Path('python/kernel_inference/engine/engine.py')]
+    sources += sorted(Path('python/kernel_inference/kernel/triton').rglob('*.py'))
+    sources += [Path(p) for p in ('python/kernel_inference/layers/moe.py',
+        'python/kernel_inference/layers/quantization/linear/unquantized.py',
+        'python/kernel_inference/models/qwen4_exp/hc.py', 'python/kernel_inference/moe/fused_nvfp4.py',
+        'python/kernel_inference/moe/offload_cache.py')]
     provenance = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in sources}
     if args.mode == 'shadow-aux':
-        from freetoken.moe.qwen4_predictor import Qwen4Predictor
+        from kernel_inference.moe.qwen4_predictor import Qwen4Predictor
         # Shadow prediction on the auxiliary stream (set before graph capture) isolates overlap from transfer cost.
         original_init = Qwen4Predictor.__init__
         def aux_init(self, *a, **k):
@@ -524,7 +524,7 @@ def main():
             benchmark_tokens=args.tokens, context_tokens=args.context_tokens,
             environment={key: os.environ.get(key) for key in ('GPU_MAX_HW_QUEUES', 'FREETOKEN_FUSED_COPY',
                 'HIP_VISIBLE_DEVICES', 'OMP_NUM_THREADS', 'QWEN_PREDICTOR_RAM_FLOOR_GIB')},
-            torch_version=torch.__version__, hip_version=torch.version.hip, freetoken_file=__import__('freetoken').__file__,
+            torch_version=torch.__version__, hip_version=torch.version.hip, kernel_inference_file=__import__('kernel_inference').__file__,
             expert_bytes=sum(cache[0].nbytes for _, cache in model.engine.moe_offload_cache.banks),
             gpu=torch.cuda.get_device_name(0), resource_plan=json.loads(os.environ['FREETOKEN_RESOURCE_PLAN']))
         path = Path(args.output)

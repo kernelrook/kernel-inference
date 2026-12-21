@@ -12,13 +12,13 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.models.qwen4_exp.config import parse_config
-from freetoken.models.qwen4_exp.ple import GpuResidentTable, NGramEmbedding
+from kernel_inference.models.qwen4_exp.config import parse_config
+from kernel_inference.models.qwen4_exp.ple import GpuResidentTable, NGramEmbedding
 
 from .common import EOS, hash_constants, requires_cuda, toy_hf_config
 from .test_ple import _meta
 
-_row_store = pytest.importorskip("freetoken.kernel._row_store")
+_row_store = pytest.importorskip("kernel_inference.kernel._row_store")
 
 _KEY_PREFIX = "model.layers.1.ple.ple_embedding.ngram_embedding"
 
@@ -88,7 +88,7 @@ def _write_checkpoint(tmp_path, table, n_shards):
 
 
 def _make_table(tmp_path, dtype=torch.float8_e4m3fn):
-    from freetoken.models.qwen4_exp.ple_disk import DiskRowTable, source_from_safetensors
+    from kernel_inference.models.qwen4_exp.ple_disk import DiskRowTable, source_from_safetensors
 
     args = parse_config(toy_hf_config()).qwen4_args
     multipliers, sizes, offsets = hash_constants(args)
@@ -221,7 +221,7 @@ def test_layouts_readers_and_errors(tmp_path):
     # checkpoint scan guards
     from safetensors.torch import save_file
 
-    from freetoken.models.qwen4_exp.ple_disk import source_from_safetensors
+    from kernel_inference.models.qwen4_exp.ple_disk import source_from_safetensors
 
     save_file(
         {f"{_KEY_PREFIX}.shard_0.weight": torch.zeros(8, 4, dtype=torch.uint8),
@@ -251,7 +251,7 @@ def test_layouts_readers_and_errors(tmp_path):
     (tmp_path / "model-2.safetensors").unlink()
 
     # truncated checkpoint: a contiguous shard prefix passes the scan, init rejects the row count
-    from freetoken.models.qwen4_exp.ple_disk import DiskRowTable
+    from kernel_inference.models.qwen4_exp.ple_disk import DiskRowTable
 
     args = parse_config(toy_hf_config()).qwen4_args
     multipliers, vocab, offs = hash_constants(args)
@@ -365,9 +365,9 @@ def test_graph_sync_protocol(tmp_path, monkeypatch):
 
 
 def _wait_sync_large_graph(tmp_path, kernels, rows_per_req=1):
-    from freetoken.core import Batch, Context, Req, set_global_ctx
-    from freetoken.distributed import set_tp_info
-    from freetoken.engine.graph import GraphRunner
+    from kernel_inference.core import Batch, Context, Req, set_global_ctx
+    from kernel_inference.distributed import set_tp_info
+    from kernel_inference.engine.graph import GraphRunner
 
     set_tp_info(0, 1)
     set_global_ctx(Context(page_size=1))
@@ -432,7 +432,7 @@ def _wait_sync_large_graph(tmp_path, kernels, rows_per_req=1):
 @requires_cuda
 @pytest.mark.parametrize("rows_per_req", [1, 4], ids=["decode", "verify"])
 def test_wait_sync_large_graph(tmp_path, rows_per_req):
-    from freetoken.kernel.row_store import probe_wait_sync
+    from kernel_inference.kernel.row_store import probe_wait_sync
 
     if not probe_wait_sync("auto", torch.device("cuda")):
         pytest.skip("stream memops unavailable")

@@ -25,13 +25,13 @@ K = 3
 
 _SCRIPT = """
 import json, os, sys, torch
-from freetoken.core import SamplingParams
-from freetoken.engine import engine as E, sample as S
-from freetoken.llm import LLM
-from freetoken.scheduler.prefill import ChunkedReq
-from freetoken.spec import PROPOSERS
-from freetoken.spec import runner as R
-from freetoken.spec.proposer import Proposer
+from kernel_inference.core import SamplingParams
+from kernel_inference.engine import engine as E, sample as S
+from kernel_inference.llm import LLM
+from kernel_inference.scheduler.prefill import ChunkedReq
+from kernel_inference.spec import PROPOSERS
+from kernel_inference.spec import runner as R
+from kernel_inference.spec.proposer import Proposer
 
 model, out, reference, kwargs = sys.argv[1], sys.argv[2], sys.argv[3], json.loads(sys.argv[4])
 
@@ -115,8 +115,8 @@ create_model = E.create_model
 
 def create_model_with_ple_rows(*args, **kwargs):
     # imported here, once CUDA is up
-    from freetoken.models.qwen4_exp import ple
-    from freetoken.moe import expert_banks
+    from kernel_inference.models.qwen4_exp import ple
+    from kernel_inference.moe import expert_banks
 
     dummy_fill = expert_banks._dummy_fill
 

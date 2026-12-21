@@ -36,8 +36,8 @@ def _run(fn) -> str:
 def probe(ggml_type: int) -> dict:
     import torch
 
-    from freetoken.kernel import ggml
-    from freetoken.layers.quantization.ggml_types import row_bytes
+    from kernel_inference.kernel import ggml
+    from kernel_inference.layers.quantization.ggml_types import row_bytes
 
     gen = torch.Generator(device="cuda").manual_seed(0)
     row = row_bytes(ggml_type, K)
@@ -59,8 +59,8 @@ def probe(ggml_type: int) -> dict:
 
 
 def weight_types() -> list[str]:
-    from freetoken.layers.quantization.ggml_types import is_quantized, row_bytes
-    from freetoken.third_party.gguf import GGML_QUANT_SIZES, GGMLQuantizationType
+    from kernel_inference.layers.quantization.ggml_types import is_quantized, row_bytes
+    from kernel_inference.third_party.gguf import GGML_QUANT_SIZES, GGMLQuantizationType
 
     names = []
     for qtype in GGMLQuantizationType:
@@ -75,7 +75,7 @@ def weight_types() -> list[str]:
 
 
 def _probe_by_name(name: str) -> dict:
-    from freetoken.third_party.gguf import GGMLQuantizationType
+    from kernel_inference.third_party.gguf import GGMLQuantizationType
 
     return probe(int(GGMLQuantizationType[name]))
 
@@ -87,7 +87,7 @@ def main() -> int:
 
     import torch
 
-    from freetoken.kernel import ggml
+    from kernel_inference.kernel import ggml
 
     # build the module once up front: a failed build would otherwise show up as every op missing
     ggml.load_module()

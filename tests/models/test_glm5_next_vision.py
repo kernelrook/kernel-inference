@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from freetoken.models.glm5_next import Glm5NextVisionModel, VisionConfig
+from kernel_inference.models.glm5_next import Glm5NextVisionModel, VisionConfig
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 

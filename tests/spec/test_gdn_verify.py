@@ -20,8 +20,8 @@ def test_kernel_verify_stash_replay_matches_decode_bitwise(layers, bs, h, hv, di
     gdn_state_replay over the first n tokens must reproduce decode mode BITWISE on
     identical per-token inputs, for every n, across layers and with verify rows that
     differ from the live slots; the verify itself must leave the live slab untouched."""
-    from freetoken.kernel.fla import fused_sigmoid_gating_delta_rule_update as fused
-    from freetoken.kernel.fla import gdn_state_replay
+    from kernel_inference.kernel.fla import fused_sigmoid_gating_delta_rule_update as fused
+    from kernel_inference.kernel.fla import gdn_state_replay
 
     torch.manual_seed(0)
     dev = torch.device("cuda")

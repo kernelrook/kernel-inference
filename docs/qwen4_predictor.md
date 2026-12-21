@@ -19,7 +19,7 @@ uv run --no-sync python scripts/build_qwen4_predictor.py \
 Run shadow prediction:
 
 ```bash
-uv run --no-sync ft serve --model /path/to/models/Qwen3.8-Flash-Next-NVFP4 \
+uv run --no-sync ki serve --model /path/to/models/Qwen3.8-Flash-Next-NVFP4 \
   --moe-strategy offload --moe-cache-auto \
   --moe-predictor-checkpoint results/qwen3.8-predictor/initializer.pt \
   --moe-predictor-transfer-mode none \
@@ -47,7 +47,7 @@ on a realistic warm cache; see
 four-expert staging explicitly:
 
 ```bash
-uv run --no-sync ft serve --model /path/to/models/Qwen3.8-Flash-Next-NVFP4 \
+uv run --no-sync ki serve --model /path/to/models/Qwen3.8-Flash-Next-NVFP4 \
   --moe-strategy offload --moe-cache-auto \
   --moe-predictor-checkpoint results/qwen3.8-predictor/initializer.pt \
   --moe-predictor-transfer-mode staging
@@ -69,7 +69,7 @@ staging does not establish that copies completed before demand.
 Ten-expert staging is also supported:
 
 ```bash
-uv run --no-sync ft serve --model /path/to/models/Qwen3.8-Flash-Next-NVFP4 \
+uv run --no-sync ki serve --model /path/to/models/Qwen3.8-Flash-Next-NVFP4 \
   --moe-strategy offload --moe-cache-auto \
   --moe-predictor-checkpoint results/qwen3.8-predictor/initializer.pt \
   --moe-predictor-transfer-mode staging \
@@ -99,7 +99,7 @@ differs from the fixed allocation used here.
 For ordinary LRU without predictor overhead:
 
 ```bash
-uv run --no-sync ft serve --model /path/to/models/Qwen3.8-Flash-Next-NVFP4 \
+uv run --no-sync ki serve --model /path/to/models/Qwen3.8-Flash-Next-NVFP4 \
   --moe-strategy offload --moe-cache-auto \
   --moe-predictor-transfer-mode none \
   --moe-predictor-checkpoint ''

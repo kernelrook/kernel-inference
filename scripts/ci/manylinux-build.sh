@@ -68,7 +68,7 @@ git config --global --add safe.directory /workspace
 restore_ownership() {
   chown -R "$FT_HOST_UID:$FT_HOST_GID" /ci-out 2>/dev/null || true
   chown "$FT_HOST_UID:$FT_HOST_GID" \
-    /workspace/python/freetoken/version.py /workspace/.git/index 2>/dev/null || true
+    /workspace/python/kernel_inference/version.py /workspace/.git/index 2>/dev/null || true
 }
 trap restore_ownership EXIT
 
@@ -85,7 +85,7 @@ RETAG="${FT_MANYLINUX_RETAG:-0}"
 export FREETOKEN_BUILD_OUT_DIR=/ci-out
 # One clean here instead of per-invocation: with several interpreters, each
 # build-release-wheels.sh run would otherwise wipe the previous ABI's wheel.
-rm -f /ci-out/freetoken-*.whl /ci-out/freetoken_kernel_cache-*.whl /ci-out/freetoken-kernel-cache-*.whl
+rm -f /ci-out/kernel_inference-*.whl /ci-out/kernel_inference_kernel_cache-*.whl /ci-out/kernel-inference-kernel-cache-*.whl
 export FREETOKEN_BUILD_CLEAN=0
 
 # Build venvs are throwaway (recreated per build from the warm uv cache) so stale
@@ -114,12 +114,12 @@ for cptag in $MATRIX; do
 done
 
 # Release/PyPI lane only (see the header note on FT_MANYLINUX_RETAG). The glob
-# leaves the kernel-cache wheel alone: freetoken_* does not match freetoken-*.
+# leaves the kernel-cache wheel alone: kernel_inference_kernel_cache-* does not match kernel_inference-*.
 case " 1 true yes on " in *" $(printf '%s' "$RETAG" | tr '[:upper:]' '[:lower:]') "*)
   say "retagging runtime wheels to their detected manylinux policy"
   uv pip install --quiet --python "$VENV/bin/python" "auditwheel==6.6.0"
   found=0
-  for whl in /ci-out/freetoken-*linux_x86_64.whl; do
+  for whl in /ci-out/kernel_inference-*linux_x86_64.whl; do
     [[ -e "$whl" ]] || continue
     "$VENV/bin/python" scripts/ci/retag-manylinux.py "$whl"
     found=1

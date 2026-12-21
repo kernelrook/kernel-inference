@@ -14,8 +14,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.core import SamplingParams
-from freetoken.message import (
+from kernel_inference.core import SamplingParams
+from kernel_inference.message import (
     AbortBackendMsg,
     BatchTokenizerMsg,
     DetokenizeMsg,
@@ -25,10 +25,10 @@ from freetoken.message import (
     UserMsg,
     UserReply,
 )
-from freetoken.scheduler.io import SchedulerIOMixin
-from freetoken.scheduler.scheduler import Scheduler
-from freetoken.server.api_server import FrontendManager
-from freetoken.tokenizer.server import (
+from kernel_inference.scheduler.io import SchedulerIOMixin
+from kernel_inference.scheduler.scheduler import Scheduler
+from kernel_inference.server.api_server import FrontendManager
+from kernel_inference.tokenizer.server import (
     _error_reply,
     _prompt_admitted_reply,
     _send_generation_replies,
@@ -259,7 +259,7 @@ def test_tp_rank0_batches_admissions_and_nonprimary_is_noop():
 
 
 def test_offline_handler_ignores_online_prompt_accounting_signal():
-    from freetoken.llm.llm import LLM
+    from kernel_inference.llm.llm import LLM
 
     offline = SimpleNamespace(status_map={}, eos_token_ids=set())
     LLM.offline_send_result(offline, [PromptAdmittedMsg(uid=1, prompt_tokens=10)])

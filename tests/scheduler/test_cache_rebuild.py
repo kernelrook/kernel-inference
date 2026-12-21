@@ -19,7 +19,7 @@ def _page_table(max_running_reqs: int, width: int) -> torch.Tensor:
 
 def _setup_context(page_size: int) -> None:
     """Initialize global context if not already done."""
-    from freetoken.core import Context, get_global_ctx, set_global_ctx
+    from kernel_inference.core import Context, get_global_ctx, set_global_ctx
 
     try:
         get_global_ctx()
@@ -30,7 +30,7 @@ def _setup_context(page_size: int) -> None:
 
 
 def test_cache_manager_rebuild_resets_pages_and_prefix():
-    from freetoken.scheduler.cache import CacheManager
+    from kernel_inference.scheduler.cache import CacheManager
 
     _setup_context(page_size=2)
 
@@ -50,7 +50,7 @@ def test_cache_manager_rebuild_resets_pages_and_prefix():
 
 
 def test_table_manager_rebuild_reallocs_token_pool_and_frees_slots():
-    from freetoken.scheduler.table import TableManager
+    from kernel_inference.scheduler.table import TableManager
 
     pt = _page_table(4, 64)
     tm = TableManager(max_running_reqs=4, page_table=pt)
@@ -69,7 +69,7 @@ def _stub_scheduler(*, prefill_runnable: bool, decode_runnable: bool, pending: o
     rebuild-drain branch. _execute_pending_rebuild is replaced with a recorder."""
     from types import SimpleNamespace
 
-    from freetoken.scheduler.scheduler import Scheduler
+    from kernel_inference.scheduler.scheduler import Scheduler
 
     sched = Scheduler.__new__(Scheduler)
     sched.prefill_manager = SimpleNamespace(runnable=prefill_runnable)
@@ -92,7 +92,7 @@ def _stub_scheduler(*, prefill_runnable: bool, decode_runnable: bool, pending: o
 def test_normal_loop_executes_pending_rebuild_when_idle():
     # Non-overlap mode (DISABLE_OVERLAP_SCHEDULING) must drain a queued rebuild at the idle
     # safe point, else it hangs until the HTTP request times out.
-    from freetoken.scheduler.scheduler import Scheduler
+    from kernel_inference.scheduler.scheduler import Scheduler
 
     sched, calls = _stub_scheduler(prefill_runnable=False, decode_runnable=False, pending=object())
     Scheduler.normal_loop(sched)
@@ -102,7 +102,7 @@ def test_normal_loop_executes_pending_rebuild_when_idle():
 
 def test_normal_loop_defers_pending_rebuild_while_busy():
     # A queued rebuild must NOT run while prefill/decode is still in flight.
-    from freetoken.scheduler.scheduler import Scheduler
+    from kernel_inference.scheduler.scheduler import Scheduler
 
     pending = object()
     sched, calls = _stub_scheduler(prefill_runnable=False, decode_runnable=True, pending=pending)
@@ -146,7 +146,7 @@ def test_rebuild_cache_refreshes_prefill_budget(monkeypatch):
     # prefill_chunk_budget, or the next long prompt is chunked against the stale (larger) cap.
     from types import SimpleNamespace
 
-    from freetoken.scheduler.scheduler import Scheduler
+    from kernel_inference.scheduler.scheduler import Scheduler
 
     monkeypatch.setattr(torch.cuda, "synchronize", lambda *a, **k: None)
 
@@ -176,13 +176,13 @@ def test_rebuild_cache_refreshes_prefill_budget(monkeypatch):
 
 
 def _flush_manager(cache_type: str):
-    from freetoken.scheduler.cache import CacheManager
+    from kernel_inference.scheduler.cache import CacheManager
 
     ps, num_pages = 2, 16
     pt = _page_table(4, num_pages * ps)
     if cache_type == "hybrid_radix":
-        from freetoken.kvcache.linear_state_pool import LinearStatePool
-        from freetoken.models.config import LinearGatedDeltaGroupConfig
+        from kernel_inference.kvcache.linear_state_pool import LinearStatePool
+        from kernel_inference.models.config import LinearGatedDeltaGroupConfig
 
         g = LinearGatedDeltaGroupConfig(
             name="linear", layer_ids=(0,), num_key_heads=2, num_value_heads=4,
@@ -192,9 +192,9 @@ def _flush_manager(cache_type: str):
                                device=torch.device("cpu"), tp_size=1)
         return CacheManager(num_pages, ps, pt, cache_type, linear_state_pool=pool)
     if cache_type == "swa_radix":
-        from freetoken.distributed import set_tp_info, try_get_tp_info
-        from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
-        from freetoken.models.config import KVCacheGroupSpec
+        from kernel_inference.distributed import set_tp_info, try_get_tp_info
+        from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
+        from kernel_inference.models.config import KVCacheGroupSpec
 
         if try_get_tp_info() is None:
             set_tp_info(rank=0, size=1)
@@ -252,9 +252,9 @@ def test_cache_manager_flush_returns_every_pool_slot(cache_type):
 
 @pytest.mark.parametrize("loop", ["normal", "overlap"])
 def test_deferred_flush_runs_at_idle_and_times_out_while_busy(monkeypatch, loop):
-    from freetoken.message import FlushCacheBackendMsg
-    from freetoken.scheduler import scheduler as scheduler_mod
-    from freetoken.scheduler.scheduler import Scheduler
+    from kernel_inference.message import FlushCacheBackendMsg
+    from kernel_inference.scheduler import scheduler as scheduler_mod
+    from kernel_inference.scheduler.scheduler import Scheduler
 
     clock = [0.0]
     monkeypatch.setattr(scheduler_mod, "time", SimpleNamespace(monotonic=lambda: clock[0]))

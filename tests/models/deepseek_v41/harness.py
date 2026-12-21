@@ -9,20 +9,20 @@ from dataclasses import replace
 
 import torch
 
-from freetoken.core import Batch, Context, Req, SamplingParams, get_global_ctx, set_global_ctx
-from freetoken.distributed.info import set_tp_info, try_get_tp_info
-from freetoken.engine.engine import _materialize_loaded_weight_state_dict
-from freetoken.kvcache.dsv4.v41_cost_model import dsv41_pool_sizes
-from freetoken.kvcache.dsv4.v41_pool import DSV41PagedKVCache
-from freetoken.layers import set_rope_device
-from freetoken.layers.quantization import NoQuantConfig
-from freetoken.layers.quantization.method import finalize_quant
-from freetoken.models import create_model
-from freetoken.models.deepseek_v41.config import parse_config
-from freetoken.models.deepseek_v41.engram import ZeroEngramTable
-from freetoken.models.deepseek_v41.weight import iter_weights
-from freetoken.utils.hf import cached_load_hf_config
-from freetoken.utils.torch_utils import torch_dtype
+from kernel_inference.core import Batch, Context, Req, SamplingParams, get_global_ctx, set_global_ctx
+from kernel_inference.distributed.info import set_tp_info, try_get_tp_info
+from kernel_inference.engine.engine import _materialize_loaded_weight_state_dict
+from kernel_inference.kvcache.dsv4.v41_cost_model import dsv41_pool_sizes
+from kernel_inference.kvcache.dsv4.v41_pool import DSV41PagedKVCache
+from kernel_inference.layers import set_rope_device
+from kernel_inference.layers.quantization import NoQuantConfig
+from kernel_inference.layers.quantization.method import finalize_quant
+from kernel_inference.models import create_model
+from kernel_inference.models.deepseek_v41.config import parse_config
+from kernel_inference.models.deepseek_v41.engram import ZeroEngramTable
+from kernel_inference.models.deepseek_v41.weight import iter_weights
+from kernel_inference.utils.hf import cached_load_hf_config
+from kernel_inference.utils.torch_utils import torch_dtype
 
 P = 128
 
@@ -47,7 +47,7 @@ class TinyEngine:
         self.args = args
         quant = NoQuantConfig()
         if quantized:
-            from freetoken.models.register import checkpoint_quant_config, get_model_spec
+            from kernel_inference.models.register import checkpoint_quant_config, get_model_spec
 
             quant = checkpoint_quant_config(checkpoint, hf_config, get_model_spec("DeepseekV41ForCausalLM"))
         self.config = replace(mc, moe_strategy="offload" if quantized else "fused", decode_target="gpu", quant=quant)
@@ -59,14 +59,14 @@ class TinyEngine:
         )
         self.model.load_state_dict(state)
         finalize_quant(self.model)
-        from freetoken.moe.expert_banks import load_expert_banks
+        from kernel_inference.moe.expert_banks import load_expert_banks
 
         method = self.model.model.layers.op_list[0].ffn.experts.quant_method
         self.tier = None
         if quantized and nvme is not None:
-            from freetoken.models.register import _load_attr
-            from freetoken.moe.nvme_tier import NvmeExpertTier, locate_pieces
-            from freetoken.moe.offload_cache import OffloadMoeCache, attach_offload_moe_cache
+            from kernel_inference.models.register import _load_attr
+            from kernel_inference.moe.nvme_tier import NvmeExpertTier, locate_pieces
+            from kernel_inference.moe.offload_cache import OffloadMoeCache, attach_offload_moe_cache
 
             # the engine's lookup: the hook must be exported from the model package
             pieces = _load_attr(get_model_spec("DeepseekV41ForCausalLM").module, "nvme_expert_pieces")(method)
@@ -88,7 +88,7 @@ class TinyEngine:
             if nvme.get("prefetch"):
                 self.model.enable_next_layer_prefetch(self.tier)
         elif quantized:
-            from freetoken.moe.offload_cache import OffloadMoeCache, attach_offload_moe_cache
+            from kernel_inference.moe.offload_cache import OffloadMoeCache, attach_offload_moe_cache
 
             self.banks = load_expert_banks(
                 checkpoint, mc, method=method, device=self.device, parallel=False,
@@ -101,8 +101,8 @@ class TinyEngine:
             self.expert_cache.set_bank_sources(self.banks.sources, layer_residency=self.banks.layer_residency)
             attach_offload_moe_cache(self.model, self.expert_cache)
         else:  # resident experts load as banks, not through the state dict (as in Engine._load_resident_experts)
-            from freetoken.layers import iter_moe_layers
-            from freetoken.moe.expert_banks import attach_resident_banks
+            from kernel_inference.layers import iter_moe_layers
+            from kernel_inference.moe.expert_banks import attach_resident_banks
 
             attach_resident_banks(list(iter_moe_layers(self.model)), load_expert_banks(
                 checkpoint, mc, method=method, device=self.device, parallel=False, resident=True,
@@ -127,7 +127,7 @@ class TinyEngine:
         except AssertionError:
             ctx = Context(page_size=P)
             set_global_ctx(ctx)
-        from freetoken.attention.dsv41_sparse import DSV41SparseAttnBackend
+        from kernel_inference.attention.dsv41_sparse import DSV41SparseAttnBackend
 
         self.ctx = ctx
         ctx.page_table = self.page_table
@@ -214,8 +214,8 @@ class TinyEngine:
     def verify(self, req: Req, ids: list[int]):
         """Run ``ids`` as one speculative verify at positions ``device_len ..`` (``forward_verify``); returns ``(logits
         [R, vocab], commit)``, where ``commit(accepted)`` keeps rows ``0 .. accepted`` and advances ``req`` past them."""
-        from freetoken.attention.dsv41_sparse import DSV41AttnMetadata
-        from freetoken.models.deepseek_v41.attention import VerifyRows
+        from kernel_inference.attention.dsv41_sparse import DSV41AttnMetadata
+        from kernel_inference.models.deepseek_v41.attention import VerifyRows
 
         dev, R, p = self.device, len(ids), req.device_len
         v = VerifyRows(p=torch.tensor(p, device=dev), table_row=torch.tensor(req.table_idx, device=dev),

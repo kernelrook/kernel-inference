@@ -19,9 +19,9 @@ from typing import List, Sequence, Tuple
 import pytest
 import torch
 
-from freetoken.kvcache.base import MatchResult
-from freetoken.kvcache.radix_cache import RadixCacheHandle, RadixTreeNode, _get_key_fn
-from freetoken.utils import align_down
+from kernel_inference.kvcache.base import MatchResult
+from kernel_inference.kvcache.radix_cache import RadixCacheHandle, RadixTreeNode, _get_key_fn
+from kernel_inference.utils import align_down
 
 from .adapters import node_path_slots
 from .driver import CacheSpec, Session, page_blocks

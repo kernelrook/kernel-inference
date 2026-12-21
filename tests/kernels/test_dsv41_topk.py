@@ -56,7 +56,7 @@ def _scores(R, T, seed=0, ties=False):
 
 @pytest.mark.parametrize("T,k", [(64, 8), (4096, 512), (4097, 512), (8192, 512), (100_000, 512), (262_144, 512), (1_048_576, 512), (131_072, 2048)])
 def test_topk_matches_reference_across_widths(T, k):
-    from freetoken.kernel.triton.dsv41.topk import dsv41_topk
+    from kernel_inference.kernel.triton.dsv41.topk import dsv41_topk
 
     R = 3
     scores = _scores(R, T, seed=T)
@@ -69,7 +69,7 @@ def test_topk_matches_reference_across_widths(T, k):
 
 
 def test_topk_short_and_unequal_rows_and_exact_ties():
-    from freetoken.kernel.triton.dsv41.topk import dsv41_topk
+    from kernel_inference.kernel.triton.dsv41.topk import dsv41_topk
 
     T, k = 20_000, 512
     scores = _scores(5, T, seed=3, ties=True)
@@ -85,7 +85,7 @@ def test_topk_short_and_unequal_rows_and_exact_ties():
 
 
 def test_topk_all_dead_row_and_fewer_finite_than_k():
-    from freetoken.kernel.triton.dsv41.topk import dsv41_topk
+    from kernel_inference.kernel.triton.dsv41.topk import dsv41_topk
 
     scores = torch.full((2, 10_000), float("-inf"), device="cuda")
     scores[1, [10, 4095, 4096, 9000]] = torch.tensor([1.0, 2.0, 3.0, 0.5], device="cuda")
@@ -97,7 +97,7 @@ def test_topk_all_dead_row_and_fewer_finite_than_k():
 
 @pytest.mark.parametrize("T", [4000, 200_000])
 def test_candidate_blocks_match_reference_and_pin_the_newest_block(T):
-    from freetoken.kernel.triton.dsv41.topk import dsv41_candidate_blocks
+    from kernel_inference.kernel.triton.dsv41.topk import dsv41_candidate_blocks
 
     R, KB, BS = 4, 2048, 8
     scores = _scores(R, T, seed=T + 1)
@@ -115,7 +115,7 @@ def test_candidate_blocks_match_reference_and_pin_the_newest_block(T):
 def test_topk_under_graph_replay_across_live_lengths():
     """Capture once at the staged width, replay with live lengths that move up and down: every replay
     must equal the reference (a stale candidate slot or live count from a previous replay would not)."""
-    from freetoken.kernel.triton.dsv41.topk import dsv41_candidate_blocks, dsv41_topk
+    from kernel_inference.kernel.triton.dsv41.topk import dsv41_candidate_blocks, dsv41_topk
 
     T, k, R = 300_000, 512, 2
     scores = torch.empty((R, T), device="cuda")
@@ -146,7 +146,7 @@ def test_topk_under_graph_replay_across_live_lengths():
 def test_topk_plan_terminates_or_rejects():
     """Every accepted k converges (each level at least halves the row); k past CHUNK // 2 -- which
     would stall the planner (k == CHUNK never shrinks, 3072 stalls at 6144) -- is rejected up front."""
-    from freetoken.kernel.triton.dsv41.topk import CHUNK, FINAL_MAX, MAX_K, topk_plan
+    from kernel_inference.kernel.triton.dsv41.topk import CHUNK, FINAL_MAX, MAX_K, topk_plan
 
     for k in (1, 8, 512, 2048, MAX_K):
         for columns in (1, 4096, 4097, 1 << 20, (1 << 20) + 3):

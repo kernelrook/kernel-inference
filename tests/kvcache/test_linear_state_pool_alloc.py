@@ -7,12 +7,12 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.kvcache.linear_state_pool import (
+from kernel_inference.kvcache.linear_state_pool import (
     LinearStatePool,
     linear_state_bytes_per_req,
     state_pool_bytes,
 )
-from freetoken.models.config import LinearGatedDeltaGroupConfig, SlotStateSpec
+from kernel_inference.models.config import LinearGatedDeltaGroupConfig, SlotStateSpec
 
 
 def _group():

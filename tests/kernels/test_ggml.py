@@ -5,10 +5,10 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-from freetoken.kernel import ggml
-from freetoken.layers.quantization.ggml_types import pad_rows
-from freetoken.third_party.gguf import GGMLQuantizationType as QType
-from freetoken.third_party.gguf import quants
+from kernel_inference.kernel import ggml
+from kernel_inference.layers.quantization.ggml_types import pad_rows
+from kernel_inference.third_party.gguf import GGMLQuantizationType as QType
+from kernel_inference.third_party.gguf import quants
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="requires a GPU")
 DTYPES = [torch.float32, torch.bfloat16, torch.float16]
@@ -118,7 +118,7 @@ def test_q4_moe_routes_match_cpu(dtype, batch, per_route_x, inactive):
 @pytest.mark.parametrize("dtype", DTYPES)
 @pytest.mark.parametrize("batch", [1, 17, 300])
 def test_iq1_m_matrix_and_moe_routes_match_cpu(dtype, batch):
-    # llama.cpp has no IQ1_M MMQ: above the vector kernel's batch this runs FreeToken's IQ1_M tile loader
+    # llama.cpp has no IQ1_M MMQ: above the vector kernel's batch this runs Kernel-inference's IQ1_M tile loader
     exact_sums = dtype != torch.float32
     w, ref = _iq1_m_weights((64, 512), exact_sums)
     x = _activation((batch, 512), dtype)

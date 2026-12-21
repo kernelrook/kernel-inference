@@ -14,10 +14,10 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.attention import AttnType
-from freetoken.kvcache.base import spec_kv_bytes_per_token
-from freetoken.kvcache.qsa_pool import QSAKVCache
-from freetoken.models.config import KVCacheGroupSpec
+from kernel_inference.attention import AttnType
+from kernel_inference.kvcache.base import spec_kv_bytes_per_token
+from kernel_inference.kvcache.qsa_pool import QSAKVCache
+from kernel_inference.models.config import KVCacheGroupSpec
 
 DEV = torch.device("cpu")
 
@@ -29,10 +29,10 @@ REAL_INDEX_BYTES = 128 * 12 * 2 // 4
 
 @pytest.fixture(autouse=True)
 def _tp(monkeypatch):
-    from freetoken.distributed.info import DistributedInfo
+    from kernel_inference.distributed.info import DistributedInfo
 
     monkeypatch.setattr(
-        "freetoken.kvcache.mha_pool.get_tp_info",
+        "kernel_inference.kvcache.mha_pool.get_tp_info",
         lambda: DistributedInfo(rank=0, size=1),
     )
 
@@ -209,7 +209,7 @@ def test_unit_bytes_matches_the_cost_model():
 
 
 def test_resolve_pool_class_and_factory():
-    from freetoken.kvcache import create_kvcache_pool, resolve_pool_class
+    from kernel_inference.kvcache import create_kvcache_pool, resolve_pool_class
 
     spec = _spec()
     mc = SimpleNamespace(

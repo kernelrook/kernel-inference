@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from freetoken.server.reasoning_parser import ReasoningParser
-from freetoken.server.generation import GenSpec, _make_reasoning_parser
+from kernel_inference.server.reasoning_parser import ReasoningParser
+from kernel_inference.server.generation import GenSpec, _make_reasoning_parser
 
 
 def _stream(parser: ReasoningParser, chunks):
@@ -183,7 +183,7 @@ def test_gemma_thought_split():
 # ------------------------------------------------------- build_reasoning_parser
 from types import SimpleNamespace
 
-from freetoken.server.reasoning_parser import build_reasoning_parser
+from kernel_inference.server.reasoning_parser import build_reasoning_parser
 
 
 def test_build_reasoning_parser_returns_none_when_unset():

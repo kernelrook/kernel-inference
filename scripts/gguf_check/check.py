@@ -1,4 +1,4 @@
-"""Check that FreeToken loads GGUF files, on the CPU and without reading their weights.
+"""Check that Kernel-inference loads GGUF files, on the CPU and without reading their weights.
 
     python scripts/gguf_check/check.py --kernels kernels.json --out results.jsonl <gguf file or dir> ...
     python scripts/gguf_check/check.py --report results.jsonl
@@ -66,14 +66,14 @@ class _Tensor:
 
 
 class FastReader:
-    """The parts of gguf-py's ``GGUFReader`` FreeToken reads, parsed in pure Python, with the same checks.
+    """The parts of gguf-py's ``GGUFReader`` Kernel-inference reads, parsed in pure Python, with the same checks.
 
     gguf-py builds numpy views for every field and takes seconds and about 0.7 GB per large file, which a scan over many files cannot afford."""
 
     def __init__(self, path: str):
         import numpy as np
 
-        from freetoken.third_party.gguf import GGML_QUANT_SIZES, GGMLQuantizationType
+        from kernel_inference.third_party.gguf import GGML_QUANT_SIZES, GGMLQuantizationType
 
         self.data = data = np.memmap(path, dtype=np.uint8, mode="r")
         pos = 0
@@ -149,11 +149,11 @@ def _prod(dims) -> int:
 
 def _clear_caches() -> None:
     """Drop the caches that hold a file's metadata, config or rope tables."""
-    import freetoken.models.gguf.config as gguf_config
-    import freetoken.models.gguf.mmproj as mmproj
-    import freetoken.models.gguf.reader as reader
-    from freetoken.layers import rotary
-    from freetoken.utils import hf
+    import kernel_inference.models.gguf.config as gguf_config
+    import kernel_inference.models.gguf.mmproj as mmproj
+    import kernel_inference.models.gguf.reader as reader
+    from kernel_inference.layers import rotary
+    from kernel_inference.utils import hf
 
     for fn in (reader._reader, reader.load_gguf_metadata, reader.gguf_split_paths, reader.gguf_tensor_index,
                rotary.get_rope, rotary._cos_sin_table, hf._load_hf_config, mmproj._find, mmproj.log_mmproj, gguf_config._mm_fields):
@@ -172,9 +172,9 @@ def _init_worker(kernels: dict | None, in_flight, min_free_gb: float) -> None:
     logging.disable(logging.WARNING)
     import torch
 
-    import freetoken.models.gguf.reader as reader
-    from freetoken.distributed import set_tp_info
-    from freetoken.layers import rotary
+    import kernel_inference.models.gguf.reader as reader
+    from kernel_inference.distributed import set_tp_info
+    from kernel_inference.layers import rotary
 
     reader._reader = functools.cache(FastReader)
     set_tp_info(rank=0, size=1)
@@ -187,12 +187,12 @@ def _build_model(path: str):
     """The engine's config and the model it builds for ``path`` (experts offloaded, encoders the file serves), on the meta device."""
     import torch
 
-    from freetoken.distributed import try_get_tp_info
-    from freetoken.engine.config import EngineConfig
-    from freetoken.engine.engine import _decode_target
-    from freetoken.mm.config import MultimodalConfig
-    from freetoken.models import create_model
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.distributed import try_get_tp_info
+    from kernel_inference.engine.config import EngineConfig
+    from kernel_inference.engine.engine import _decode_target
+    from kernel_inference.mm.config import MultimodalConfig
+    from kernel_inference.models import create_model
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     config = EngineConfig(model_path=path, tp_info=try_get_tp_info(), dtype=torch.bfloat16, moe_strategy="offload", mm=MultimodalConfig())
     object.__setattr__(config.model_config, "moe_strategy", "offload")
@@ -203,11 +203,11 @@ def _build_model(path: str):
 
 def _gguf_layers(model) -> tuple[list, bool]:
     """(kind, ggml types) of every GGUF linear and embedding, and whether any GGUF MoE layer runs the fused-glu kernel."""
-    from freetoken.layers.base import BaseOP
-    from freetoken.layers.quantization import QuantKind
-    from freetoken.layers.quantization.moe.gguf import fused_glu
-    from freetoken.layers.quantization.registry import LayerKind
-    from freetoken.layers.quantization.scheme import gguf_types
+    from kernel_inference.layers.base import BaseOP
+    from kernel_inference.layers.quantization import QuantKind
+    from kernel_inference.layers.quantization.moe.gguf import fused_glu
+    from kernel_inference.layers.quantization.registry import LayerKind
+    from kernel_inference.layers.quantization.scheme import gguf_types
 
     kinds = {LayerKind.LINEAR: "linear", LayerKind.EMBEDDING: "embedding"}
     seen, out, glu = set(), [], False
@@ -233,8 +233,8 @@ def _gguf_layers(model) -> tuple[list, bool]:
 
 
 def _check_kernels(layers, tied: bool, glu: bool, expert_tags, problems: list[str]) -> dict:
-    from freetoken.layers.quantization.ggml_types import is_quantized, type_name
-    from freetoken.third_party.gguf import GGMLQuantizationType
+    from kernel_inference.layers.quantization.ggml_types import is_quantized, type_name
+    from kernel_inference.third_party.gguf import GGMLQuantizationType
 
     used: dict[str, Counter] = {}
     if tied:
@@ -265,8 +265,8 @@ def _meta_readers():
     """The GGUF tensor readers, and stand-ins that give matrices as meta tensors."""
     import torch
 
-    from freetoken.models.gguf import tensors
-    from freetoken.models.gguf.tensors import _FLOAT_DTYPES
+    from kernel_inference.models.gguf import tensors
+    from kernel_inference.models.gguf.tensors import _FLOAT_DTYPES
 
     real_float = tensors.float_tensor
 
@@ -308,7 +308,7 @@ def _swap_readers(use_fakes: bool) -> None:
     real, fakes = _meta_readers()
     src, dst = (real, fakes) if use_fakes else (fakes, real)
     for module in list(sys.modules.values()):
-        if getattr(module, "__name__", "").startswith("freetoken.models"):
+        if getattr(module, "__name__", "").startswith("kernel_inference.models"):
             for name, fn in src.items():
                 if getattr(module, name, None) is fn:
                     setattr(module, name, dst[name])
@@ -328,7 +328,7 @@ def _wait_for_ram(gb: float, timeout: float = 600.0) -> bool:
 def _dry_load(path: str, config, model, *, meta: bool) -> list[str]:
     import torch
 
-    from freetoken.models.register import _load_attr
+    from kernel_inference.models.register import _load_attr
 
     spec = config.model_spec
     expected = model.state_dict()
@@ -362,9 +362,9 @@ def _expert_banks(path: str, cfg, problems: list[str]) -> list:
 
     if not cfg.num_experts:
         return []
-    from freetoken.layers.quantization.ggml_types import float_dtype, row_bytes
-    from freetoken.models.gguf.experts import load_gguf_expert_banks
-    from freetoken.third_party.gguf import GGMLQuantizationType
+    from kernel_inference.layers.quantization.ggml_types import float_dtype, row_bytes
+    from kernel_inference.models.gguf.experts import load_gguf_expert_banks
+    from kernel_inference.third_party.gguf import GGMLQuantizationType
 
     banks = load_gguf_expert_banks(path, cfg.num_moe_layers, first_layer=cfg.first_k_dense_replace, dummy=True, device=torch.device("meta"))
     e, inter, hidden = cfg.num_experts, cfg.moe_intermediate_size, cfg.hidden_size
@@ -384,7 +384,7 @@ def _tokenizer_key(meta: dict) -> str:
 
 
 def _check_tokenizer(path: str) -> dict:
-    from freetoken.models.gguf.tokenizer import gguf_eos_token_ids, load_gguf_tokenizer
+    from kernel_inference.models.gguf.tokenizer import gguf_eos_token_ids, load_gguf_tokenizer
 
     problems = []
     tok = load_gguf_tokenizer(path)
@@ -404,9 +404,9 @@ def _check_tokenizer(path: str) -> dict:
 
 def _check_vision(path: str) -> tuple[dict, list[str]]:
     """The mmproj in use, and problems of the image processor and of an image message in the chat template."""
-    from freetoken.mm.processor import get_mm_processor
-    from freetoken.models.gguf.mmproj import find_mmproj
-    from freetoken.models.gguf.tokenizer import load_gguf_tokenizer
+    from kernel_inference.mm.processor import get_mm_processor
+    from kernel_inference.models.gguf.mmproj import find_mmproj
+    from kernel_inference.models.gguf.tokenizer import load_gguf_tokenizer
 
     mm = find_mmproj(path)
     info = {"mmproj": mm.path, "source": mm.source, "projector": mm.projector, "type": mm.weight_type}
@@ -425,8 +425,8 @@ def _check_vision(path: str) -> tuple[dict, list[str]]:
 
 
 def check(path: str) -> dict:
-    from freetoken.models.gguf.config import GGUF_ARCH_TO_REGISTRY
-    from freetoken.models.gguf.reader import gguf_architecture, load_gguf_metadata
+    from kernel_inference.models.gguf.config import GGUF_ARCH_TO_REGISTRY
+    from kernel_inference.models.gguf.reader import gguf_architecture, load_gguf_metadata
 
     if _IN_FLIGHT is not None:
         _IN_FLIGHT[os.getpid()] = path

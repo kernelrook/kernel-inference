@@ -81,7 +81,7 @@ else
     part_url="$(jq -r ".$part.url" <<<"$manifest")"
     want_sha="$(jq -r ".$part.sha256" <<<"$manifest")"
     want_size="$(jq -r ".$part.size" <<<"$manifest")"
-    [[ "$name" =~ ^freetoken[_-][A-Za-z0-9._+-]+\.whl$ ]] || die "manifest names a suspicious asset: '$name'"
+    [[ "$name" =~ ^kernel-inference[_-][A-Za-z0-9._+-]+\.whl$ ]] || die "manifest names a suspicious asset: '$name'"
     [[ "$part_url" == "$prefix"* ]] || die "manifest URL is not under $prefix: $part_url"
     [[ "$want_sha" =~ ^[0-9a-f]{64}$ && "$want_size" =~ ^[0-9]+$ ]] || die "manifest has a malformed sha256/size for $part"
     say "downloading $name"

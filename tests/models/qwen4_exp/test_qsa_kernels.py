@@ -1,6 +1,6 @@
 """The modified and original QSA Triton kernels against pure-torch references.
 
-Only kernels FreeToken changed or wrote get unit tests: the compression kernel (re-addressed
+Only kernels Kernel-inference changed or wrote get unit tests: the compression kernel (re-addressed
 pending ring, its own torch check) and the block top-k (original radix select, checked against
 torch.topk and, through the expansion chain, against the vLLM reference semantics). score.py
 and attend.py are vendored from vLLM and are covered by the backend and e2e tests.
@@ -27,7 +27,7 @@ CMP_PAGE = PAGE_SIZE // RATIO
 @requires_cuda
 @pytest.mark.parametrize("rows", [1, 15, 16, 129, 257])
 def test_sparse_attention_prefill_shared_memory(rows):
-    from freetoken.kernel.triton.qsa.attend import qsa_sparse_paged_attention
+    from kernel_inference.kernel.triton.qsa.attend import qsa_sparse_paged_attention
 
     torch.manual_seed(349)
     q = torch.randn((rows, 24, 256), device="cuda", dtype=torch.bfloat16)
@@ -157,7 +157,7 @@ def _paged_case(length: int, bs: int, rows_per_req: int, seed: int, index_heads:
 @pytest.mark.parametrize("bs", [1])
 @pytest.mark.parametrize("torch_topk", [False, True])
 def test_top_blocks_and_expansion_match_vllm_reference(length: int, bs: int, torch_topk: bool):
-    from freetoken.kernel.triton.qsa import expand_qsa_block_indices, qsa_mqa_paged
+    from kernel_inference.kernel.triton.qsa import expand_qsa_block_indices, qsa_mqa_paged
 
     config = parsed_config()
     fixture = Fixture(config, num_pages=4, max_running_req=2)
@@ -203,7 +203,7 @@ def test_top_blocks_and_expansion_match_vllm_reference(length: int, bs: int, tor
 @pytest.mark.parametrize("ring_capacity", [4, 8])
 def test_compression_reads_both_sources(ring_capacity: int):
     """Members already consumed come from the ring, the rest from this forward's raw rows."""
-    from freetoken.kernel.triton.qsa import qsa_compress_groups, qsa_store_rows
+    from kernel_inference.kernel.triton.qsa import qsa_compress_groups, qsa_store_rows
 
     device = torch.device("cuda")
     dim, slots = 8, 3
@@ -296,7 +296,7 @@ def _topk_case(n_blocks: int, bs: int, mode: str, seed: int):
 @pytest.mark.parametrize("bs", [4])
 @pytest.mark.parametrize("mode", ["random", "ties", "ragged", "dead"])
 def test_block_topk_matches_torch_topk(n_blocks: int, width: int, bs: int, mode: str):
-    from freetoken.kernel.triton.qsa import qsa_block_topk
+    from kernel_inference.kernel.triton.qsa import qsa_block_topk
 
     logits, visible = _topk_case(n_blocks, bs, mode, seed=31 * n_blocks + 7 * width + bs)
     blocks = torch.empty(bs, width, dtype=torch.int32, device=logits.device)
@@ -316,7 +316,7 @@ def test_block_topk_matches_torch_topk(n_blocks: int, width: int, bs: int, mode:
 @requires_cuda
 def test_block_topk_replays_in_a_cuda_graph():
     """Fixed grid, no host read: one capture serves every later sequence length."""
-    from freetoken.kernel.triton.qsa import qsa_block_topk
+    from kernel_inference.kernel.triton.qsa import qsa_block_topk
 
     rows, columns, width = 4, 4096, 512
     device = torch.device("cuda")
@@ -343,7 +343,7 @@ def test_block_topk_replays_in_a_cuda_graph():
 
 
 def test_torch_topk_env_picks_the_fallback(monkeypatch):
-    from freetoken.attention.qsa_sparse import TORCH_TOPK_ENV, _resolve_block_topk
+    from kernel_inference.attention.qsa_sparse import TORCH_TOPK_ENV, _resolve_block_topk
 
     assert _resolve_block_topk() is not None
     monkeypatch.setenv(TORCH_TOPK_ENV, "1")
@@ -360,7 +360,7 @@ SPLIT_SHAPES = [(65536, 4096), (262144, 8192)]
 
 
 def _split_chunk(columns: int, width: int) -> int:
-    from freetoken.kernel.triton.qsa.topk import _split_plan
+    from kernel_inference.kernel.triton.qsa.topk import _split_plan
 
     plan = _split_plan(columns, width)
     assert plan is not None, f"{columns} columns must take the split path"
@@ -401,7 +401,7 @@ def _split_topk_case(n_blocks: int, chunk: int, width: int, bs: int, mode: str, 
 @pytest.mark.parametrize("bs", [4])
 @pytest.mark.parametrize("mode", ["random", "boundary", "ragged", "dead"])
 def test_block_topk_split_path_matches_torch_topk(n_blocks: int, chunk: int, bs: int, mode: str):
-    from freetoken.kernel.triton.qsa import qsa_block_topk, qsa_block_topk_scratch_width
+    from kernel_inference.kernel.triton.qsa import qsa_block_topk, qsa_block_topk_scratch_width
 
     width = 512
     assert qsa_block_topk_scratch_width(n_blocks, width) > 0, "case must take the split path"
@@ -430,7 +430,7 @@ def test_block_topk_split_path_matches_torch_topk(n_blocks: int, chunk: int, bs:
 @pytest.mark.parametrize("preallocated", [False, True])
 def test_block_topk_split_path_replays_in_a_cuda_graph(preallocated: bool):
     """The split geometry comes from the buffer width, so one capture serves every length."""
-    from freetoken.kernel.triton.qsa import qsa_block_topk, qsa_block_topk_scratch_width
+    from kernel_inference.kernel.triton.qsa import qsa_block_topk, qsa_block_topk_scratch_width
 
     rows, columns, width = 4, 65536, 512
     device = torch.device("cuda")
@@ -467,7 +467,7 @@ def test_block_topk_split_path_replays_in_a_cuda_graph(preallocated: bool):
 @requires_cuda
 def test_block_topk_split_path_cost_tracks_live_blocks():
     """A wide buffer with a short row must not pay for the splits past its visible tail."""
-    from freetoken.kernel.triton.qsa import qsa_block_topk, qsa_block_topk_scratch_width
+    from kernel_inference.kernel.triton.qsa import qsa_block_topk, qsa_block_topk_scratch_width
 
     # enough rows that the live splits fill the card, so their work outweighs the launch floor
     rows, columns, width = 8, 262144, 512
@@ -509,7 +509,7 @@ def test_block_topk_split_path_cost_tracks_live_blocks():
 
 @requires_cuda
 def test_capture_graph_provisions_the_block_topk_scratch():
-    from freetoken.kernel.triton.qsa import qsa_block_topk_scratch_width
+    from kernel_inference.kernel.triton.qsa import qsa_block_topk_scratch_width
 
     fixture = Fixture(parsed_config(), num_pages=320, max_running_req=2)
     backend = fixture.backend

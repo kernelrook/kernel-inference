@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from freetoken.message import TokenizeMsg, UserReply
-from freetoken.server.openai_api import (
+from kernel_inference.message import TokenizeMsg, UserReply
+from kernel_inference.server.openai_api import (
     ChatCompletionRequest,
     CompletionRequest,
     chat_request_to_genspec,
@@ -212,7 +212,7 @@ def test_chat_reasoning_effort_broadcasts_every_toggle_spelling():
 def test_glm_reasoning_parser_honors_disabled_thinking_with_tools():
     # The parse side must match the encode side: thinking off + tools present
     # must not start the parser inside a think block.
-    from freetoken.server.generation import _make_reasoning_parser
+    from kernel_inference.server.generation import _make_reasoning_parser
 
     state = FakeState([], reasoning_parser="glm")
     off = chat_request_to_genspec(chat_request(reasoning_effort="none"), {})
@@ -412,7 +412,7 @@ def test_completion_forwards_length_finish_reason():
 
 
 def test_omitted_max_tokens_honors_server_default():
-    from freetoken.server.generation import DEFAULT_MAX_OUTPUT_TOKENS
+    from kernel_inference.server.generation import DEFAULT_MAX_OUTPUT_TOKENS
 
     chat_state = FakeState([UserReply(uid=42, incremental_output="hi", finished=True)])
     chat_state.config.max_output_tokens = 4096
@@ -462,7 +462,7 @@ def test_models_route_returns_served_model_name():
 
 
 def test_models_route_publishes_the_model_context_length():
-    """`ft launch` reads this to size each agent's context window."""
+    """`ki launch` reads this to size each agent's context window."""
     state = FakeState([])
     state.config.max_seq_len = 262144
     app = FastAPI()
@@ -479,7 +479,7 @@ async def _collect(generator):
 
 
 # --------------------------------------------------------------- dsv4 reasoning
-from freetoken.server.reasoning_parser import DSML_TOKEN  # noqa: E402
+from kernel_inference.server.reasoning_parser import DSML_TOKEN  # noqa: E402
 
 _TC_OPEN = f"<{DSML_TOKEN}tool_calls>"
 _DSV4_TOOL_BLOCK = (

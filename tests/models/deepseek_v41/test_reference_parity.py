@@ -1,7 +1,7 @@
 """Logits parity against the vendored reference implementation on the tiny synthetic checkpoint.
 
 The reference runs bf16 or FP8/FP4 weights with its own torch quantizers, sparse attention, engram
-hash and single-pass mHC; FreeToken runs the same checkpoint through its kernels and packed pools.
+hash and single-pass mHC; Kernel-inference runs the same checkpoint through its kernels and packed pools.
 Compared: exact-mode prefill, greedy decode steps, a two-request batch, and the bounded-replay path
 against the reference's ``forward_bounded`` oracle.
 """
@@ -42,7 +42,7 @@ class Reference:
 
     def __init__(self, tensors: dict, text: dict, *, max_seq_len: int, max_batch_size: int, quantized: bool = False, vision_config: dict | None = None,
                  dspark: bool = False):
-        from freetoken.models.deepseek_v41.args import DeepseekV41Args
+        from kernel_inference.models.deepseek_v41.args import DeepseekV41Args
         from types import SimpleNamespace
 
         from . import reference
@@ -106,8 +106,8 @@ class Reference:
 def _engram_table_for(engine, tensors, text):
     """Our engine reads the Engram rows straight from the synthetic shard (the disk table), hashed
     with the same identity token map the reference oracle uses."""
-    from freetoken.models.deepseek_v41.engram import EngramHash
-    from freetoken.models.deepseek_v41.engram_table import EngramDiskTable, EngramHost, engram_row_source
+    from kernel_inference.models.deepseek_v41.engram import EngramHash
+    from kernel_inference.models.deepseek_v41.engram_table import EngramDiskTable, EngramHost, engram_row_source
 
     hash = EngramHash(engine.args, list(range(VOCAB)), VOCAB)
     tables = [

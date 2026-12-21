@@ -63,7 +63,7 @@ def test_prefill_is_dense_below_the_budget(monkeypatch):
 
 
 def _dense_oracle(fixture: Fixture):
-    from freetoken.models.qwen4_exp.attention import TorchDenseQSAReference
+    from kernel_inference.models.qwen4_exp.attention import TorchDenseQSAReference
 
     return TorchDenseQSAReference(
         fixture.config,
@@ -108,7 +108,7 @@ def test_decode_is_dense_below_the_budget(monkeypatch):
 def test_flashinfer_dense_matches_the_sparse_path():
     """The engine's dense FULL backend over the same pool, as an independent oracle."""
     pytest.importorskip("flashinfer")
-    from freetoken.attention.fi import FlashInferBackend
+    from kernel_inference.attention.fi import FlashInferBackend
 
     config = parsed_config()
     fixture = Fixture(config, num_pages=64)
@@ -245,7 +245,7 @@ def test_verify_after_rejected_rows_compresses_like_decode():
 @requires_cuda
 def test_row_chunked_scoring_matches_one_chunk(monkeypatch):
     """The scoring workspace bound splits long prefills into row chunks."""
-    import freetoken.attention.qsa_sparse as qsa_sparse
+    import kernel_inference.attention.qsa_sparse as qsa_sparse
 
     config = parsed_config()
     fixture = Fixture(config, num_pages=64)

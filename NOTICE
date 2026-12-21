@@ -1,8 +1,19 @@
 Kernel-inference
+Copyright 2026 kernelrook
 
-This product is a standalone project derived from FreeToken by the FlashML Team
-(https://github.com/FlashML-org/FreeToken), licensed under the Apache License, Version 2.0.
-The files of this repository have been changed from FreeToken; see the README for what this project adds.
+This product is a standalone project derived from FreeToken
+(https://github.com/FlashML-org/FreeToken), Copyright 2026 FreeToken Authors,
+licensed under the Apache License, Version 2.0. Kernel-inference is not affiliated with
+or endorsed by the FreeToken authors or FlashML, and "FreeToken" is used here only to
+describe the origin of the code.
+
+Modifications: every file in this repository that originates from FreeToken has been
+modified by the Kernel-inference authors. The Python package was renamed from `freetoken`
+to `kernel_inference` (distribution `kernel-inference`, companion `kernel-inference-kernel-cache`),
+the CLI from `ft` to `kernel-inference` / `ki`, the FreeToken branding was removed, and the
+engine was changed and extended (AMD ROCm support, NVMe expert tiering, MoE offload and
+speculative decoding work, additional models). The FreeToken source this project derives
+from is FreeToken commit dacac5f5fa543247bcda47599d15d9f7470fe135 and the changes made on top of it.
 
 FreeToken reuses code from SGLang, vLLM, FlashInfer, flash-linear-attention, LightLLM and
 llama.cpp (ggml, MIT License); their notices are kept in the files and license files that carry them.

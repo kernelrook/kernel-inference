@@ -20,16 +20,16 @@ from types import SimpleNamespace
 
 import torch
 
-from freetoken.core import Batch, Req, SamplingParams
-from freetoken.kvcache.linear_state_pool import LinearStatePool
-from freetoken.message import AbortBackendMsg
-from freetoken.models.config import LinearGatedDeltaGroupConfig
-from freetoken.scheduler.cache import CacheManager
-from freetoken.scheduler.decode import DecodeManager
-from freetoken.scheduler.prefill import ChunkedReq, PrefillManager
-from freetoken.scheduler.scheduler import Scheduler
-from freetoken.scheduler.table import TableManager
-from freetoken.scheduler.utils import PendingReq
+from kernel_inference.core import Batch, Req, SamplingParams
+from kernel_inference.kvcache.linear_state_pool import LinearStatePool
+from kernel_inference.message import AbortBackendMsg
+from kernel_inference.models.config import LinearGatedDeltaGroupConfig
+from kernel_inference.scheduler.cache import CacheManager
+from kernel_inference.scheduler.decode import DecodeManager
+from kernel_inference.scheduler.prefill import ChunkedReq, PrefillManager
+from kernel_inference.scheduler.scheduler import Scheduler
+from kernel_inference.scheduler.table import TableManager
+from kernel_inference.scheduler.utils import PendingReq
 
 UID = 2
 
@@ -205,7 +205,7 @@ def test_post_terminal_overlap_step_is_dropped():
     """Overlap scheduling launches one more decode step for a request that already
     terminated (filter_reqs keeps it while output budget remains). The extra drain
     must not append its token, emit a second DetokenizeMsg, or free twice."""
-    from freetoken.message import DetokenizeMsg
+    from kernel_inference.message import DetokenizeMsg
 
     pool, cm, tm, dm, _pm, sent, stub = _setup()
     stub.eos_token_ids = {42}  # the drained token (42) finishes the request by EOS

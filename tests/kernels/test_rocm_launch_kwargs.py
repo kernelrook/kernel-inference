@@ -20,7 +20,7 @@ class _KernelRecorder:
 
 
 def test_rocm_activation_launch_omits_cuda_pdl_attribute(monkeypatch):
-    import freetoken.kernel.triton.activation as activation
+    import kernel_inference.kernel.triton.activation as activation
 
     recorder = _KernelRecorder()
     monkeypatch.setattr(activation, "_act_and_mul_kernel", recorder)
@@ -35,7 +35,7 @@ def test_rocm_activation_launch_omits_cuda_pdl_attribute(monkeypatch):
 
 
 def test_rocm_norm_launch_omits_cuda_pdl_attribute(monkeypatch):
-    import freetoken.kernel.triton.norm as norm
+    import kernel_inference.kernel.triton.norm as norm
 
     recorder = _KernelRecorder()
     monkeypatch.setattr(norm, "_rmsnorm_kernel", recorder)

@@ -15,9 +15,9 @@ import pytest
 import torch
 from PIL import Image
 
-from freetoken.models.deepseek_v4.config import DSV4VisionConfig, parse_config, parse_vision_config
-from freetoken.models.deepseek_v4.image_processor import load_image
-from freetoken.models.deepseek_v4.vision import (
+from kernel_inference.models.deepseek_v4.config import DSV4VisionConfig, parse_config, parse_vision_config
+from kernel_inference.models.deepseek_v4.image_processor import load_image
+from kernel_inference.models.deepseek_v4.vision import (
     COMPRESS_PAD_TO,
     DSV4Aligner,
     DSV4VisionTower,
@@ -245,8 +245,8 @@ def _reference_candidates(prefix: int, n_llm_h: int, n_llm_w: int, vocab: int = 
 def test_model_spans_match_the_reference_visibility_pair():
     from types import SimpleNamespace
 
-    from freetoken.models.deepseek_v4.attention import Attention
-    from freetoken.models.deepseek_v4.model import _image_spans_by_ti
+    from kernel_inference.models.deepseek_v4.attention import Attention
+    from kernel_inference.models.deepseek_v4.model import _image_spans_by_ti
 
     for prefix, h, w in ((0, 3, 2), (1, 3, 2), (2, 3, 2), (3, 3, 2), (5, 4, 3), (201, 20, 16), (402, 2, 2)):
         (lo, hi), types, ref = _reference_candidates(prefix, h, w)
@@ -263,7 +263,7 @@ def test_model_spans_match_the_reference_visibility_pair():
 
 
 def test_a_span_started_at_the_first_lead_pad_breaks_reference_parity():
-    from freetoken.models.deepseek_v4.attention import Attention
+    from kernel_inference.models.deepseek_v4.attention import Attention
 
     # the maintainer's case: a 201-token prefix puts 2 lead pads in front of a 20x16 grid,
     # and a span covering the whole block diverges from the reference on 218 rows
@@ -282,14 +282,14 @@ def test_a_vision_checkpoint_keeps_image_blocks_whole_across_chunk_boundaries(tm
     block instead of splitting it; text-only defaults to False and keeps plain chunking."""
     from types import SimpleNamespace
 
-    from freetoken.core import Context, SamplingParams, get_global_ctx, set_global_ctx
-    from freetoken.message import MMItem
-    from freetoken.scheduler.cache import CacheManager
-    from freetoken.scheduler.decode import DecodeManager
-    from freetoken.scheduler.mm import cut_image_spans
-    from freetoken.scheduler.prefill import PrefillManager
-    from freetoken.scheduler.table import TableManager
-    from freetoken.scheduler.utils import PendingReq
+    from kernel_inference.core import Context, SamplingParams, get_global_ctx, set_global_ctx
+    from kernel_inference.message import MMItem
+    from kernel_inference.scheduler.cache import CacheManager
+    from kernel_inference.scheduler.decode import DecodeManager
+    from kernel_inference.scheduler.mm import cut_image_spans
+    from kernel_inference.scheduler.prefill import PrefillManager
+    from kernel_inference.scheduler.table import TableManager
+    from kernel_inference.scheduler.utils import PendingReq
 
     # DeepseekV4Args defaults fill an empty inference/config.json; the hf namespace carries the tower
     (tmp_path / "inference").mkdir()

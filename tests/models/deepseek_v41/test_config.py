@@ -7,14 +7,14 @@ from dataclasses import replace
 import pytest
 import torch
 
-from freetoken.layers import set_rope_device
-from freetoken.layers.quantization import NoQuantConfig
-from freetoken.distributed.info import set_tp_info, try_get_tp_info
-from freetoken.models import create_model
-from freetoken.models.deepseek_v41.args import DeepseekV41Args, Mode
-from freetoken.models.deepseek_v41.config import parse_config
-from freetoken.models.register import get_model_spec
-from freetoken.utils.torch_utils import torch_dtype
+from kernel_inference.layers import set_rope_device
+from kernel_inference.layers.quantization import NoQuantConfig
+from kernel_inference.distributed.info import set_tp_info, try_get_tp_info
+from kernel_inference.models import create_model
+from kernel_inference.models.deepseek_v41.args import DeepseekV41Args, Mode
+from kernel_inference.models.deepseek_v41.config import parse_config
+from kernel_inference.models.register import get_model_spec
+from kernel_inference.utils.torch_utils import torch_dtype
 
 from .common import ENGRAM_LAYERS, INDEX_SOURCES, KV_SOURCES, N_LAYERS, RATIOS, tiny_hf_config, write_tiny_checkpoint
 
@@ -59,9 +59,9 @@ def test_bad_layouts_are_rejected():
 
 def test_registry_and_kv_sources():
     spec = get_model_spec("DeepseekV41ForCausalLM")
-    assert spec.module == "freetoken.models.deepseek_v41"
-    from freetoken.attention import AttnType
-    from freetoken.models.config import DSV4AttentionGroupConfig
+    assert spec.module == "kernel_inference.models.deepseek_v41"
+    from kernel_inference.attention import AttnType
+    from kernel_inference.models.config import DSV4AttentionGroupConfig
 
     mc = parse_config(tiny_hf_config())
     args = mc.dsv41_args
@@ -82,7 +82,7 @@ def _meta_model(mc):
 
 
 def test_loader_names_every_model_parameter(tmp_path):
-    from freetoken.models.deepseek_v41.weight import iter_weights
+    from kernel_inference.models.deepseek_v41.weight import iter_weights
 
     write_tiny_checkpoint(str(tmp_path))
     model = _meta_model(parse_config(tiny_hf_config()))
@@ -103,7 +103,7 @@ def test_loader_names_every_model_parameter(tmp_path):
 
 @pytest.mark.parametrize("missing_weight", [False, True])
 def test_loader_closes_shards_when_expert_loading_stops(tmp_path, monkeypatch, missing_weight):
-    from freetoken.models.deepseek_v41 import weight
+    from kernel_inference.models.deepseek_v41 import weight
 
     write_tiny_checkpoint(str(tmp_path))
     closed = []
@@ -136,8 +136,8 @@ def test_fp8_wo_a_layer_rejects_a_dequantized_ftw_layout_clearly():
     the fp8 payload + scale dequantizes it on the way in."""
     from types import SimpleNamespace
 
-    from freetoken.layers.quantization.scheme import fp8_block_scheme
-    from freetoken.models.deepseek_v41.attention import DSV41Attention
+    from kernel_inference.layers.quantization.scheme import fp8_block_scheme
+    from kernel_inference.models.deepseek_v41.attention import DSV41Attention
 
     if try_get_tp_info() is None:
         set_tp_info(0, 1)

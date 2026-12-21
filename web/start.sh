@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the FreeToken web console (dashboard + playground).
+# Start the Kernel-inference web console (dashboard + playground).
 #
 # Usage (from anywhere):
 #   ./web/start.sh

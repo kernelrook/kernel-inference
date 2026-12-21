@@ -10,11 +10,11 @@ import os
 import pytest
 import torch
 
-from freetoken.distributed import DistributedInfo
-from freetoken.scheduler.config import SchedulerConfig
-from freetoken.engine.engine import _adjust_config
-from freetoken.kvcache import resolve_pool_class
-from freetoken.kvcache.dsv4.v41_pool import DSV41PagedKVCache
+from kernel_inference.distributed import DistributedInfo
+from kernel_inference.scheduler.config import SchedulerConfig
+from kernel_inference.engine.engine import _adjust_config
+from kernel_inference.kvcache import resolve_pool_class
+from kernel_inference.kvcache.dsv4.v41_pool import DSV41PagedKVCache
 
 from .common import write_tiny_checkpoint
 
@@ -25,7 +25,7 @@ def _engine_config(path, **over):
 
 @pytest.mark.parametrize("replay", ["bounded", "exact"])
 def test_resolution_picks_dsv41_and_the_replay_knob(tmp_path, monkeypatch, replay):
-    from freetoken.engine import engine
+    from kernel_inference.engine import engine
 
     monkeypatch.setattr(engine, "is_sm100_family", lambda: False)
     monkeypatch.setattr(engine, "is_sm90_family", lambda: True)
@@ -40,7 +40,7 @@ def test_resolution_picks_dsv41_and_the_replay_knob(tmp_path, monkeypatch, repla
     assert config.max_extend_tokens == 8192  # the prefill chunk stays bounded (whole window pages)
     # the cache contract follows the replay mode: a bounded-mode prefix hit must leave the prompt's last
     # window to the prefill (the pool's prefix_replay_tokens); the history a resume reads stays one window
-    from freetoken.kvcache.dsv4.v41_cost_model import dsv41_pool_sizes
+    from kernel_inference.kvcache.dsv4.v41_cost_model import dsv41_pool_sizes
 
     spec = config.model_config.kv_cache_group_specs()[0]
     pool = DSV41PagedKVCache(dsv41_pool_sizes(16, args, 1.0, 128), args, torch.device("cpu"))
@@ -54,10 +54,10 @@ def test_resolution_picks_dsv41_and_the_replay_knob(tmp_path, monkeypatch, repla
 def test_fp8_block32_dialect_reaches_the_quant_layer(tmp_path):
     """A V4.1-style quantization_config on the tiny checkpoint: dense linears get the 32-block
     e8m0 scheme, routed experts the MXFP4 scheme with a 32-wide activation block."""
-    from freetoken.distributed.info import set_tp_info, try_get_tp_info
-    from freetoken.layers import OffloadMoELayer
-    from freetoken.layers.quantization import Fp8BlockConfig, QuantKind
-    from freetoken.layers.quantization.scheme import fp8_block_size
+    from kernel_inference.distributed.info import set_tp_info, try_get_tp_info
+    from kernel_inference.layers import OffloadMoELayer
+    from kernel_inference.layers.quantization import Fp8BlockConfig, QuantKind
+    from kernel_inference.layers.quantization.scheme import fp8_block_size
 
     write_tiny_checkpoint(str(tmp_path))
     cfg_path = os.path.join(str(tmp_path), "config.json")
@@ -85,9 +85,9 @@ def test_prefill_chunks_above_a_piece_reserve_activation_vram(tmp_path, monkeypa
     """``--max-prefill-length`` above ``PREFILL_PIECE_ROWS`` grows the prefill's peak VRAM, so the caches leave it free
     (a squeezed ROCm allocator once overwrote the live embedding table): the planner's fixed cost carries the reserve,
     and a chunk of at most one piece -- the launcher's 2048 -- reserves nothing and keeps its cache sizes."""
-    from freetoken.engine import engine
-    from freetoken.kernel.triton.dsv4.rows import PREFILL_PIECE_ROWS
-    from freetoken.kvcache.dsv4.v41_cost_model import (DSV41_LAYER_MAJOR_FIXED_BYTES, DSV41_MOE_GROUP_BYTES_PER_EXTRA_ROW,
+    from kernel_inference.engine import engine
+    from kernel_inference.kernel.triton.dsv4.rows import PREFILL_PIECE_ROWS
+    from kernel_inference.kvcache.dsv4.v41_cost_model import (DSV41_LAYER_MAJOR_FIXED_BYTES, DSV41_MOE_GROUP_BYTES_PER_EXTRA_ROW,
                                                        DSV41_PREFILL_BYTES_PER_EXTRA_ROW, dsv41_prefill_reserve_bytes)
 
     monkeypatch.setattr(engine, "is_sm100_family", lambda: False)
@@ -115,9 +115,9 @@ def test_window_pool_admits_a_whole_prefill_chunk(tmp_path, monkeypatch):
     """The window pool's chunk cap (half its unreserved pages) must not cut a ``--max-prefill-length`` chunk:
     a small pool capped 8192 chunks at 6016 and the piece alignment then ran them at 4096. The floor that
     min_kv_tokens and --num-pages check stays the old one."""
-    from freetoken.engine import engine
-    from freetoken.kvcache.dsv4.v41_cost_model import _dsv41_pool_sizes, _dsv41_window_floor_pages
-    from freetoken.kvcache.dsv4.window_tier import reserved_window_pages
+    from kernel_inference.engine import engine
+    from kernel_inference.kvcache.dsv4.v41_cost_model import _dsv41_pool_sizes, _dsv41_window_floor_pages
+    from kernel_inference.kvcache.dsv4.window_tier import reserved_window_pages
 
     monkeypatch.setattr(engine, "is_sm100_family", lambda: False)
     monkeypatch.setattr(engine, "is_sm90_family", lambda: True)

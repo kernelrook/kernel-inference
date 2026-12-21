@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import pytest
 import torch
-from freetoken.layers.quantization import MoEConfig
+from kernel_inference.layers.quantization import MoEConfig
 
-from freetoken.attention.base import AttnType
-from freetoken.models.minimax_m3.config import VisionConfig, parse_config
+from kernel_inference.attention.base import AttnType
+from kernel_inference.models.minimax_m3.config import VisionConfig, parse_config
 
 
 class _Cfg:
@@ -170,9 +170,9 @@ def test_parse_config_full_model(monkeypatch):
 
 def test_pool_family_and_kv_cost():
     cfg = parse_config(_hf_config())
-    from freetoken.kvcache import resolve_pool_class
-    from freetoken.kvcache.base import spec_kv_bytes_per_token
-    from freetoken.kvcache.bsa_pool import BSAKVCache
+    from kernel_inference.kvcache import resolve_pool_class
+    from kernel_inference.kvcache.base import spec_kv_bytes_per_token
+    from kernel_inference.kvcache.bsa_pool import BSAKVCache
 
     assert resolve_pool_class(cfg) is BSAKVCache
 
@@ -207,8 +207,8 @@ def test_sparse_ablation_env(monkeypatch):
     assert spec.index_head_dim == 0 and spec.num_index_layers == 0
     assert not cfg.m3_args.use_sparse
 
-    from freetoken.kvcache import resolve_pool_class
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.kvcache import resolve_pool_class
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     assert resolve_pool_class(cfg) is MHAKVCache
 
@@ -243,22 +243,22 @@ def test_parse_config_vision_section_in_both_config_shapes(monkeypatch):
 
 
 def test_registry_resolves_both_architectures():
-    from freetoken.models.register import get_model_spec
+    from kernel_inference.models.register import get_model_spec
 
     for arch in ("MiniMaxM3SparseForConditionalGeneration", "MiniMaxM3SparseForCausalLM"):
         spec = get_model_spec(arch)
-        assert spec.module == "freetoken.models.minimax_m3"
+        assert spec.module == "kernel_inference.models.minimax_m3"
     multimodal = get_model_spec("MiniMaxM3SparseForConditionalGeneration")
     assert multimodal.model_cls == "MiniMaxM3ForConditionalGeneration"
-    assert multimodal.mm_processor == "freetoken.mm.processors.minimax_m3:MiniMaxM3MMProcessor"
+    assert multimodal.mm_processor == "kernel_inference.mm.processors.minimax_m3:MiniMaxM3MMProcessor"
     assert [(e.kind, e.config_key, e.modalities) for e in multimodal.encoders] == [("vision", "vision_config", ("image",))]
     assert get_model_spec("MiniMaxM3SparseForCausalLM").encoders == ()
 
 
 def test_auto_backend_resolution(monkeypatch):
-    from freetoken.attention import attention_backend_info
-    from freetoken.attention.m3_sparse import _pick_inner_backend
-    from freetoken.engine.engine import _required_attn_types, _resolve_auto_attention_backend
+    from kernel_inference.attention import attention_backend_info
+    from kernel_inference.attention.m3_sparse import _pick_inner_backend
+    from kernel_inference.engine.engine import _required_attn_types, _resolve_auto_attention_backend
 
     cfg = parse_config(_hf_config())
     required = _required_attn_types(cfg)
@@ -272,10 +272,10 @@ def test_auto_backend_resolution(monkeypatch):
 
 def test_nvfp4_experts_restricted_to_triton_for_swigluoai(monkeypatch):
     """The borrowed marlin / b12x kernels hard-code silu; swigluoai experts land on the Triton kernels."""
-    from freetoken.kernel import backend
-    from freetoken.layers.quantization import KernelSelectionError, ModelOptConfig, select_kernel
-    from freetoken.layers.quantization.moe import Nvfp4MoEMethod
-    from freetoken.layers.quantization.moe.nvfp4 import W4a4Nvfp4MoEKernel
+    from kernel_inference.kernel import backend
+    from kernel_inference.layers.quantization import KernelSelectionError, ModelOptConfig, select_kernel
+    from kernel_inference.layers.quantization.moe import Nvfp4MoEMethod
+    from kernel_inference.layers.quantization.moe.nvfp4 import W4a4Nvfp4MoEKernel
 
     monkeypatch.setattr(backend, "device_capability", lambda: (12, 0))
     monkeypatch.setattr(W4a4Nvfp4MoEKernel, "worth_it", lambda self, cfg: False)
@@ -288,7 +288,7 @@ def test_nvfp4_experts_restricted_to_triton_for_swigluoai(monkeypatch):
 
 
 def test_expert_source_spec_layer_to_bank():
-    from freetoken.models.minimax_m3.weight import _EXPERT_KEY_RE, _NVFP4_SOURCE_SPEC
+    from kernel_inference.models.minimax_m3.weight import _EXPERT_KEY_RE, _NVFP4_SOURCE_SPEC
 
     cfg = parse_config(_hf_config())
     m = _EXPERT_KEY_RE.match(

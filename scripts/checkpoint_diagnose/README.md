@@ -1,6 +1,6 @@
 # checkpoint_diagnose
 
-Find out why FreeToken does not load a checkpoint, sort the failure into one kind, and repair the checkpoints whose own files are non-standard.
+Find out why Kernel-inference does not load a checkpoint, sort the failure into one kind, and repair the checkpoints whose own files are non-standard.
 Run everything from the repo root with `PYTHONPATH=python`. Nothing here needs a GPU or the checkpoint's weights.
 
 > [!WARNING]
@@ -24,9 +24,9 @@ Run everything from the repo root with `PYTHONPATH=python`. Nothing here needs a
 | The checkpoint has | Go to |
 |---|---|
 | `*.gguf` files | `scripts/gguf_check/` (its README), then the GGUF section below |
-| `freetoken_weight.json` (FTW, made by `ft checkpoint`) | diagnose the HF checkpoint it was converted from; FTW repairs are in `docs/ftw-hotfix.md` |
+| `freetoken_weight.json` (FTW, made by `ki checkpoint`) | diagnose the HF checkpoint it was converted from; FTW repairs are in `docs/ftw-hotfix.md` |
 | root `*.safetensors` shards | this directory, from step 2 |
-| only `*.bin` / `*.pt`, or MLX weights | not served: FreeToken reads safetensors and GGUF |
+| only `*.bin` / `*.pt`, or MLX weights | not served: Kernel-inference reads safetensors and GGUF |
 
 ### GGUF: three kinds of failure
 
@@ -35,10 +35,10 @@ Run everything from the repo root with `PYTHONPATH=python`. Nothing here needs a
 | Kind | check.py says | Do |
 |---|---|---|
 | a ggml type has no kernel | `<layer kind> <type>: no <ops> kernel` (needs `--kernels` from `probe_kernels.py`) | the build or GPU lacks kernels for that quant type: pick a file with another type, or report it with the `probe_kernels.py` table |
-| the model's loader does not read the file | `unexpected tensor ...`, `N tensors never loaded`, `tensor ... yielded twice`, `<tensor>: got ..., model has ...`, `MoE layer N ... bank is ..., the model needs ...`, or a `NotImplementedError` from the family's config parse | a FreeToken gap for that layout: report it with the check.py record |
+| the model's loader does not read the file | `unexpected tensor ...`, `N tensors never loaded`, `tensor ... yielded twice`, `<tensor>: got ..., model has ...`, `MoE layer N ... bank is ..., the model needs ...`, or a `NotImplementedError` from the family's config parse | a Kernel-inference gap for that layout: report it with the check.py record |
 | the GGUF file itself | `is not a GGUF file`, `duplicate GGUF key / tensor`, `runs past the end of the file`, `bad general.alignment`, `tokenizer: no EOS token`, `tokenizer: no chat template`, `chat template: <error>` | the file is broken or incomplete: download it again, or use another file of the repo |
 
-A file whose architecture FreeToken does not serve shows as `skip`, not as a failure.
+A file whose architecture Kernel-inference does not serve shows as `skip`, not as a failure.
 
 ## Step 2: diagnose a safetensors checkpoint
 
@@ -63,16 +63,16 @@ Each failure gets one kind. `diagnose.py` tries, in this order: broken files (`c
 
 | Kind | Means | Do |
 |---|---|---|
-| `arch` | the architecture is not registered in `python/freetoken/models/register.py` | not served; a new architecture starts as a feature request |
-| `quant_method` | FreeToken has no reader for the quantization format (GPTQ, AWQ, MLX, bitsandbytes, an unsupported compressed-tensors scheme, ...) | not served; use a release in a format `python/freetoken/layers/quantization/configs/` reads |
-| `quant_model` | the format is read, but this model or layer kind has no method for it (`no quant method for moe.<kind>`), or the reader does not produce the scales the method needs | a FreeToken gap: report it |
-| `loader` | the model and format are served, and transformers loads these names, but FreeToken's reader does not | a FreeToken gap: report it. A finding marked `loader` may offer a fix that works around it |
-| `packing` | the expert banks do not fill, and transformers repacks these expert tensors (for example one tensor per expert where the family's release stacks them) | a FreeToken gap: report it. Repacking tensor data is not offered here |
+| `arch` | the architecture is not registered in `python/kernel_inference/models/register.py` | not served; a new architecture starts as a feature request |
+| `quant_method` | Kernel-inference has no reader for the quantization format (GPTQ, AWQ, MLX, bitsandbytes, an unsupported compressed-tensors scheme, ...) | not served; use a release in a format `python/kernel_inference/layers/quantization/configs/` reads |
+| `quant_model` | the format is read, but this model or layer kind has no method for it (`no quant method for moe.<kind>`), or the reader does not produce the scales the method needs | a Kernel-inference gap: report it |
+| `loader` | the model and format are served, and transformers loads these names, but Kernel-inference's reader does not | a Kernel-inference gap: report it. A finding marked `loader` may offer a fix that works around it |
+| `packing` | the expert banks do not fill, and transformers repacks these expert tensors (for example one tensor per expert where the family's release stacks them) | a Kernel-inference gap: report it. Repacking tensor data is not offered here |
 | `checkpoint` | the checkpoint's own files are broken or non-standard: an incomplete shard or index, names transformers would not load either, or a config that contradicts what the shards store | fix it, step 4 |
 
-To report a FreeToken gap, use the "model checkpoint" issue template and paste the `diagnose.py` output.
+To report a Kernel-inference gap, use the "model checkpoint" issue template and paste the `diagnose.py` output.
 
-How to tell `loader` / `packing` from `checkpoint`: the line `transformers ... would not load it either` means transformers' model class and conversion rules cannot map the names either, so the checkpoint is at fault. `transformers loads these names` means the names are a form transformers accepts, so FreeToken should read them too.
+How to tell `loader` / `packing` from `checkpoint`: the line `transformers ... would not load it either` means transformers' model class and conversion rules cannot map the names either, so the checkpoint is at fault. `transformers loads these names` means the names are a form transformers accepts, so Kernel-inference should read them too.
 
 ## Step 4: fix a non-standard checkpoint
 
@@ -112,7 +112,7 @@ python $D/diagnose.py /models/x-fixed
 |---|---|---|---|
 | 1 | `fix_config.py` | `config.json`, `hf_quant_config.json` | the quantization skip lists, compressed-tensors targets, a config key |
 | 2 | `rename_tensors.py` | shard headers, `model.safetensors.index.json`, and the skip-list entries / targets that are module names or globs (a `re:` entry is not rewritten; the plan warns about every entry left naming the old modules) | broken prefixes, legacy tensor names |
-| - | not offered | tensor data | repacking experts, dropping tensors, dequantizing: re-export the checkpoint, or report the FreeToken gap |
+| - | not offered | tensor data | repacking experts, dropping tensors, dequantizing: re-export the checkpoint, or report the Kernel-inference gap |
 
 ### Manual edits
 
@@ -159,7 +159,7 @@ The findings `diagnose.py` prints, and what they fix. `kind` is the failure kind
 ## Step 5: check the fixed checkpoint
 
 `diagnose.py` passing means: the names, shapes, quantization methods and expert-bank layout all line up with what the model builds.
-It does not read weight values. On a real checkpoint, finish with `ft serve --model-path <fixed dir>` and a short request. For a checkpoint with a vision tower, also send an image request.
+It does not read weight values. On a real checkpoint, finish with `ki serve --model-path <fixed dir>` and a short request. For a checkpoint with a vision tower, also send an image request.
 
 ## Using the primitives
 

@@ -9,15 +9,15 @@ VOCAB = 8
 
 
 def _sampler(device, vocab=VOCAB):
-    from freetoken.engine.sample import Sampler
+    from kernel_inference.engine.sample import Sampler
 
     return Sampler(device=device, vocab_size=vocab)
 
 
 @cuda
 def test_greedy_prefix_match_exact():
-    from freetoken.spec.rejection import reject
-    from freetoken.engine.sample import BatchSamplingArgs
+    from kernel_inference.spec.rejection import reject
+    from kernel_inference.engine.sample import BatchSamplingArgs
 
     device = torch.device("cuda")
     k = 3
@@ -43,7 +43,7 @@ def test_greedy_prefix_match_exact():
 @cuda
 def test_each_verify_row_counts_the_drafts_before_it_as_committed():
     """Row j penalizes the committed counts plus drafts d1..dj, frequency per occurrence and presence once per token; the counts stay as they were."""
-    from freetoken.engine.sample import BatchSamplingArgs
+    from kernel_inference.engine.sample import BatchSamplingArgs
 
     device = torch.device("cuda")
     torch.manual_seed(1)
@@ -68,7 +68,7 @@ def test_each_verify_row_counts_the_drafts_before_it_as_committed():
 @cuda
 def test_each_verify_row_samples_with_its_requests_params():
     """Request i's sampling params cover its k+1 verify rows: a top_k=1 request and a greedy one give the argmax on every row, a full-vocab one does not."""
-    from freetoken.engine.sample import BatchSamplingArgs
+    from kernel_inference.engine.sample import BatchSamplingArgs
 
     device = torch.device("cuda")
     torch.manual_seed(2)

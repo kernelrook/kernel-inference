@@ -25,7 +25,7 @@ DEV = "cuda"
 
 
 def _hf_config():
-    from freetoken.utils.hf import RawConfigShim
+    from kernel_inference.utils.hf import RawConfigShim
 
     text = {
         "hidden_size": HIDDEN, "intermediate_size": 96, "num_hidden_layers": 2,
@@ -60,12 +60,12 @@ def _hf_config():
 
 @pytest.fixture()
 def rig(monkeypatch):
-    from freetoken.attention.dsa_indexer_kpool import Glm5NextDSABackend
-    from freetoken.distributed import set_tp_info, try_get_tp_info
-    from freetoken.kvcache.dsa_pool import KpoolDSAKVCache
-    from freetoken.kvcache.linear_state_pool import LinearStatePool
-    from freetoken.models.glm5_next.config import parse_config
-    from freetoken.models.glm5_next.model import Glm5NextForCausalLM
+    from kernel_inference.attention.dsa_indexer_kpool import Glm5NextDSABackend
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.kvcache.dsa_pool import KpoolDSAKVCache
+    from kernel_inference.kvcache.linear_state_pool import LinearStatePool
+    from kernel_inference.models.glm5_next.config import parse_config
+    from kernel_inference.models.glm5_next.model import Glm5NextForCausalLM
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)
@@ -110,11 +110,11 @@ def rig(monkeypatch):
         attn_backend=None, batch=None,
     )
     for mod in (
-        "freetoken.attention.dsa.get_global_ctx",
-        "freetoken.models.glm5_next.kda.get_global_ctx",
-        "freetoken.models.glm5_next.attention.get_global_ctx",
-        "freetoken.models.glm5_next.model.get_global_ctx",
-        "freetoken.layers.embedding.get_global_ctx",
+        "kernel_inference.attention.dsa.get_global_ctx",
+        "kernel_inference.models.glm5_next.kda.get_global_ctx",
+        "kernel_inference.models.glm5_next.attention.get_global_ctx",
+        "kernel_inference.models.glm5_next.model.get_global_ctx",
+        "kernel_inference.layers.embedding.get_global_ctx",
     ):
         monkeypatch.setattr(mod, lambda: ctx)
     ctx.attn_backend = Glm5NextDSABackend(config)
@@ -129,7 +129,7 @@ def _req(device_len, cached_len):
 
 
 def _batch(ctx, ids, t0, phase):
-    from freetoken.attention.linear import FLAMetadata
+    from kernel_inference.attention.linear import FLAMetadata
 
     t1 = t0 + len(ids)
     is_decode = phase == "decode"

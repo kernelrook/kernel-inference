@@ -20,7 +20,7 @@ REFERENCE_TABLES = {
 
 
 def test_section_tables():
-    from freetoken.layers.rotary import build_section_table
+    from kernel_inference.layers.rotary import build_section_table
 
     for layout, expected in REFERENCE_TABLES.items():
         assert build_section_table(SECTION, layout).tolist() == expected, layout
@@ -35,7 +35,7 @@ def test_section_tables():
 def test_refuses_a_table_wider_than_the_rotary_dims():
     # A proportional rope's table spans the whole head; mrope takes its width from the table
     # and indexes the rotary_dim // 2 section table with it, reading past the end.
-    from freetoken.layers.rotary import get_rope
+    from kernel_inference.layers.rotary import get_rope
 
     get_rope.cache_clear()
     with pytest.raises(AssertionError, match="rotary_dim"):
@@ -46,7 +46,7 @@ def test_refuses_a_table_wider_than_the_rotary_dims():
 
 
 def _make(mrope: bool, layout: str = "interleaved"):
-    from freetoken.layers.rotary import get_rope
+    from kernel_inference.layers.rotary import get_rope
 
     # the engine builds rope layers inside a cuda device context
     with torch.device("cuda"):
@@ -108,7 +108,7 @@ def test_matches_reference_semantics(layout):
 
 @cuda
 def test_kernel_matches_torch_fallback():
-    from freetoken.kernel.triton.rope import (
+    from kernel_inference.kernel.triton.rope import (
         apply_mrope_torch_fallback,
         apply_mrope_with_cos_sin_cache_inplace,
     )

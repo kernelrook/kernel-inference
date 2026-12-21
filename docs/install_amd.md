@@ -45,7 +45,7 @@ actual target reported by `rocminfo`.
 
 ## Optional kernel backends
 
-FreeToken's FlashInfer, `sgl_kernel`, and vLLM kernel integrations are CUDA-only.
+Kernel-inference's FlashInfer, `sgl_kernel`, and vLLM kernel integrations are CUDA-only.
 On ROCm, these paths use the built-in fallbacks; do not install the `[accel]`,
 `[fi]`, or `[sgl]` extras. Forcing `--attention-backend fi`, `fa`, or `trtllm`,
 or NVFP4 Marlin/b12x (e.g. `--quant-backend moe.nvfp4=marlin` or
@@ -55,6 +55,6 @@ or NVFP4 Marlin/b12x (e.g. `--quant-backend moe.nvfp4=marlin` or
 
 `--moe-strategy cpu`, `hybrid` and `--moe-cpu-layers` sync the GPU with the CPU
 expert pool through HIP stream memory operations. ROCm 10 records them into CUDA
-graphs itself; on ROCm 7.14, which does not, FreeToken adds the graph nodes
+graphs itself; on ROCm 7.14, which does not, Kernel-inference adds the graph nodes
 explicitly. When the startup probe of that path fails, CUDA graph capture stops
 with an error; run those strategies with `--cuda-graph-max-bs 0`.

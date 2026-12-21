@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from freetoken.layers.mhc import (
+from kernel_inference.layers.mhc import (
     hc_contract,
     hc_expand,
     mhc_fused_post_pre,
@@ -93,8 +93,8 @@ def test_fused_equals_decomposed():
 def test_triton_fused_matches_torch(t, hidden):
     """The fused triton kernel must reproduce the decomposed torch reference
     (hc_post -> hc_pre) on every output, including GLM-5.3's real hidden size."""
-    from freetoken.layers.mhc import mhc_fused_post_pre_torch
-    from freetoken.kernel.triton.mhc import mhc_fused_post_pre_triton
+    from kernel_inference.layers.mhc import mhc_fused_post_pre_torch
+    from kernel_inference.kernel.triton.mhc import mhc_fused_post_pre_triton
 
     torch.manual_seed(11)
     mix = 2 * N + N * N
@@ -126,8 +126,8 @@ def test_triton_fused_respects_input_dtype(dtype, tol):
     """--dtype float16/float32 must not be silently bf16-rounded: the kernel
     stores in the OUTPUT tensor's dtype (regression for the hard-coded
     tl.bfloat16 stores; fp32's tolerance is far below bf16's 2^-8 grid)."""
-    from freetoken.layers.mhc import mhc_fused_post_pre_torch
-    from freetoken.kernel.triton.mhc import mhc_fused_post_pre_triton
+    from kernel_inference.layers.mhc import mhc_fused_post_pre_torch
+    from kernel_inference.kernel.triton.mhc import mhc_fused_post_pre_triton
 
     torch.manual_seed(13)
     t, hidden = 4, 4096
@@ -155,7 +155,7 @@ def test_triton_fused_respects_input_dtype(dtype, tol):
 def test_single_pass_applies_the_previous_pre_and_hands_on_its_own():
     """Single-pass mHC (DeepSeek-V4.1): the input mix uses ``pre_mix_in``, the gates
     computed here are the next sublayer's pre; post/comb are unchanged from multi-pass."""
-    from freetoken.layers.mhc import (
+    from kernel_inference.layers.mhc import (
         mhc_fused_post_pre_single_pass,
         mhc_gates,
         mhc_mix_input,
@@ -193,8 +193,8 @@ def test_single_pass_applies_the_previous_pre_and_hands_on_its_own():
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 @pytest.mark.parametrize("t,hidden,with_post", [(1, 64, True), (9, 64, True), (3, 5120, True), (3, 5120, False)])
 def test_triton_single_pass_matches_torch(t, hidden, with_post):
-    from freetoken.layers.mhc import mhc_fused_post_pre_single_pass_torch
-    from freetoken.kernel.triton.mhc import mhc_fused_post_pre_single_pass_triton
+    from kernel_inference.layers.mhc import mhc_fused_post_pre_single_pass_torch
+    from kernel_inference.kernel.triton.mhc import mhc_fused_post_pre_single_pass_triton
 
     torch.manual_seed(23)
     mix = 2 * N + N * N
@@ -224,7 +224,7 @@ def test_triton_single_pass_matches_torch(t, hidden, with_post):
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 def test_triton_pre_only_matches_torch():
     """HAS_POST=False path (layer 0's standalone hc_pre through the fused kernel)."""
-    from freetoken.kernel.triton.mhc import mhc_fused_post_pre_triton
+    from kernel_inference.kernel.triton.mhc import mhc_fused_post_pre_triton
 
     torch.manual_seed(12)
     t, hidden = 5, 128
@@ -249,7 +249,7 @@ def test_triton_pre_only_matches_torch():
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 def test_mhc_split_preserves_chunked_results_and_graph_replay():
-    from freetoken.kernel.triton.mhc import mhc_fused_post_pre_single_pass_triton as fused
+    from kernel_inference.kernel.triton.mhc import mhc_fused_post_pre_single_pass_triton as fused
 
     torch.manual_seed(26)
     hidden, tokens = 5120, 7

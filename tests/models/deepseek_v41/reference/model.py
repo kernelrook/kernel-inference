@@ -1,6 +1,6 @@
 # Vendored from https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash (inference/model.py), MIT License
-# (see LICENSE next to this file). FreeToken keeps this copy as the numerical ORACLE its port is tested
-# against. Edits, all marked "FreeToken:", are limited to (1) local imports with the tilelang kernels
+# (see LICENSE next to this file). Kernel-inference keeps this copy as the numerical ORACLE its port is tested
+# against. Edits, all marked "Kernel-inference:", are limited to (1) local imports with the tilelang kernels
 # replaced by the pure-torch transcriptions in kernel.py, and (2) forward_bounded(), a Decoder SWA
 # Bounded Replay oracle built from the unmodified layer math.
 import math
@@ -14,7 +14,7 @@ import torch.distributed as dist
 import torch.nn.functional as F
 from torch import nn
 
-# FreeToken: local imports.
+# Kernel-inference: local imports.
 from .engram import EngramLayout, NgramHashState
 from .kernel import (
     act_quant,
@@ -27,7 +27,7 @@ from .kernel import (
 
 from .vision import ViT, Aligner
 
-IMAGE_START, IMAGE, IMAGE_NEW_LINE, IMAGE_END = range(4)  # FreeToken: image_processor constants
+IMAGE_START, IMAGE, IMAGE_NEW_LINE, IMAGE_END = range(4)  # Kernel-inference: image_processor constants
 
 # Set once by Transformer.__init__; one model per process, so layers just read them.
 world_size = 1
@@ -588,7 +588,7 @@ class Indexer(torch.nn.Module):
         idxs = index_score.topk(topk, dim=-1, sorted=False).indices.sort(dim=-1).values
         return torch.where(idxs < compress_lens, idxs + offset, -1).int()
 
-    # FreeToken: Decoder SWA Bounded Replay oracle -- the indexer for a TAIL prefill: queries are the
+    # Kernel-inference: Decoder SWA Bounded Replay oracle -- the indexer for a TAIL prefill: queries are the
     # positions [s, s + n) of a prompt of L_all tokens; the keys (a source's) were published for all
     # L_all tokens by forward()'s start_pos == 0 path. Same scoring / masking / top-k as forward().
     def forward_tail(self, x, qr, s: int, n: int, offset: int):
@@ -824,7 +824,7 @@ class Attention(nn.Module):
         x = self.wo_b(o.flatten(2))
         return x
 
-    # FreeToken: Decoder SWA Bounded Replay oracle. Prefill of the prompt TAIL [s, s + n) as its own
+    # Kernel-inference: Decoder SWA Bounded Replay oracle. Prefill of the prompt TAIL [s, s + n) as its own
     # window segment (a query sees SWA keys in [max(s, i - win + 1), i]) while the global branch
     # covers the whole prompt: a kv source compresses ``x_all`` (every token, forward()'s start_pos
     # == 0 path), the indexer scores the tail queries at their absolute positions.
@@ -1092,7 +1092,7 @@ class Block(nn.Module):
         x = self.hc_post(x, residual, ffn_post, ffn_comb)
         return x, ffn_pre
 
-    # FreeToken: Decoder SWA Bounded Replay oracle. ``h`` / ``pre_mix`` are the tail [s, N) streams,
+    # Kernel-inference: Decoder SWA Bounded Replay oracle. ``h`` / ``pre_mix`` are the tail [s, N) streams,
     # or -- at the decoder's kv source -- ``h_all`` / ``pre_mix_all`` cover every token so the
     # source compresses them all before the block narrows to the tail.
     def forward_tail(self, h, s: int, pre_mix, h_all=None, pre_mix_all=None):
@@ -1395,7 +1395,7 @@ class Transformer(nn.Module):
         main_hidden = torch.cat(main_hiddens, dim=-1) if main_hiddens else None
         return output_ids, logits, main_hidden
 
-    # FreeToken: Decoder SWA Bounded Replay oracle (tech report sec. 3.2.2): the encoder runs on
+    # Kernel-inference: Decoder SWA Bounded Replay oracle (tech report sec. 3.2.2): the encoder runs on
     # every prompt token, the decoder on the last ``n_win`` with its sliding window truncated
     # there; the decoder's kv source (the last kv_source layer) compresses every token. Returns
     # the last position's logits and leaves the caches ready for decode from position seqlen.

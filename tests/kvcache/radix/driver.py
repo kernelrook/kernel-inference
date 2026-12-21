@@ -50,7 +50,7 @@ class CacheSpec:
     @property
     def unsupported(self) -> Optional[str]:
         """Why the class itself rejects this geometry, or None."""
-        from freetoken.kernel.fla.chunk import CHUNK_SIZE
+        from kernel_inference.kernel.fla.chunk import CHUNK_SIZE
         if self.kind == "hybrid" and CHUNK_SIZE % self.page_size:
             return (f"HybridRadixCache requires CHUNK_SIZE({CHUNK_SIZE}) % "
                     f"page_size({self.page_size}) == 0")
@@ -59,15 +59,15 @@ class CacheSpec:
     def build(self) -> Tuple[Adapter, RefModel]:
         dev, P = torch.device("cpu"), self.page_size
         if self.kind == "plain":
-            from freetoken.kvcache.radix_cache import RadixPrefixCache
+            from kernel_inference.kvcache.radix_cache import RadixPrefixCache
             return PlainAdapter(RadixPrefixCache(dev, page_size=P), P), RefModel(P)
         if self.kind == "swa":
-            from freetoken.kvcache.swa_radix_cache import SWARadixCache
+            from kernel_inference.kvcache.swa_radix_cache import SWARadixCache
             w = self.window or P
             return (SWAAdapter(SWARadixCache(dev, page_size=P, sliding_window_size=w), P),
                     SWAModel(P, w))
         if self.kind == "hybrid":
-            from freetoken.kvcache.hybrid_radix_cache import HybridRadixCache
+            from kernel_inference.kvcache.hybrid_radix_cache import HybridRadixCache
             return HybridAdapter(HybridRadixCache(dev, page_size=P), P), HybridModel(P)
         raise ValueError(f"unknown cache kind {self.kind!r}")
 

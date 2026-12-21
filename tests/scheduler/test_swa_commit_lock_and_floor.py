@@ -21,20 +21,20 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.core import Context, Req, SamplingParams, get_global_ctx, set_global_ctx
-from freetoken.distributed import set_tp_info, try_get_tp_info
-from freetoken.kvcache.hybrid_swa_pool import (
+from kernel_inference.core import Context, Req, SamplingParams, get_global_ctx, set_global_ctx
+from kernel_inference.distributed import set_tp_info, try_get_tp_info
+from kernel_inference.kvcache.hybrid_swa_pool import (
     _swa_paged_num_tokens,
     _swa_per_req_swa_floor,
     _swa_pool_floor,
 )
-from freetoken.models.config import KVCacheGroupSpec
-from freetoken.scheduler import cache as cache_mod
-from freetoken.scheduler.cache import CacheManager
-from freetoken.scheduler.decode import DecodeManager
-from freetoken.scheduler.prefill import ChunkedReq, PrefillManager
-from freetoken.scheduler.table import TableManager
-from freetoken.scheduler.utils import PendingReq
+from kernel_inference.models.config import KVCacheGroupSpec
+from kernel_inference.scheduler import cache as cache_mod
+from kernel_inference.scheduler.cache import CacheManager
+from kernel_inference.scheduler.decode import DecodeManager
+from kernel_inference.scheduler.prefill import ChunkedReq, PrefillManager
+from kernel_inference.scheduler.table import TableManager
+from kernel_inference.scheduler.utils import PendingReq
 
 DEVICE = torch.device("cpu")
 MAX_RUNNING = 4
@@ -62,7 +62,7 @@ def _cfg(window: int, page_size: int = 1, max_running_req: int = 4, **kw):
 
 
 def _managers(window: int, num_swa_tokens: int, ps: int = 1, num_pages: int = 4096, width=2048):
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
 
     try:
         get_global_ctx()

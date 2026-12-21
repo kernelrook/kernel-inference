@@ -1,4 +1,4 @@
-"""Diagnose why FreeToken does not load an HF safetensors checkpoint, without reading its weights.
+"""Diagnose why Kernel-inference does not load an HF safetensors checkpoint, without reading its weights.
 
     python scripts/checkpoint_diagnose/diagnose.py <ckpt dir or HF repo[@revision]> ... [--out report.jsonl] [--text-model-only]
 
@@ -60,10 +60,10 @@ PREFIX_RULES = (
     (r"^language_model\.model\.", "model.language_model.", "the text tower uses the older language_model.model. layout", "model.language_model"),
     (r"^language_model\.lm_head\.", "lm_head.", "lm_head uses the older language_model.lm_head layout", "model.language_model"),
 )
-# fp8 KV calibration scales under the projection's name; vLLM reads them as attn.k_scale, which FreeToken drops
+# fp8 KV calibration scales under the projection's name; vLLM reads them as attn.k_scale, which Kernel-inference drops
 KV_SCALE_RULE = (r"\.([kv])_proj\.output_scale$", r".\1_scale")
 # the families whose weight reader drops .k_scale / .v_scale tensors; for the others the rename only moves the unexpected key
-KV_SCALE_DROPPERS = ("freetoken.models.qwen3_5_moe",)
+KV_SCALE_DROPPERS = ("kernel_inference.models.qwen3_5_moe",)
 _PER_EXPERT = re.compile(r"^(?P<pre>.*\.layers\.)(?P<layer>\d+)(?P<mid>\..*\.experts\.)(?P<e>\d+)\.(?P<proj>[^.]+)\.")
 # compressed-tensors targets written with vLLM's internal module names
 TARGET_SWAPS = ((r"language_model\[\.\]model\[\.\]", "model[.]language_model[.]"), (r"language_model\\\.model\\\.", r"model\\.language_model\\."))
@@ -177,7 +177,7 @@ def route(path: str) -> dict | None:
     files = os.listdir(path)
     if "freetoken_weight.json" in files:
         return {"path": path, "status": "skip", "format": "ftw",
-                "hint": "an FTW checkpoint converted by `ft checkpoint`: diagnose its source HF checkpoint; docs/ftw-hotfix.md covers FTW repairs"}
+                "hint": "an FTW checkpoint converted by `ki checkpoint`: diagnose its source HF checkpoint; docs/ftw-hotfix.md covers FTW repairs"}
     stub = _stub_record(path)
     gguf = any(f.endswith(".gguf") for f in files) or bool(stub and stub.get("gguf"))
     shards = [f for f in files if f.endswith(".safetensors")]
@@ -187,11 +187,11 @@ def route(path: str) -> dict | None:
     code = _missing_config_code(path) if stub else []
     if code:
         return {"path": path, "status": "skip", "format": "remote code",
-                "hint": f"the repo ships its own config code ({', '.join(code)}), which a header-only stub does not fetch and FreeToken runs with trust_remote_code; download the repo and diagnose the local directory"}
+                "hint": f"the repo ships its own config code ({', '.join(code)}), which a header-only stub does not fetch and Kernel-inference runs with trust_remote_code; download the repo and diagnose the local directory"}
     if not shards:
         other = sorted({os.path.splitext(f)[1] for f in files if f.endswith((".bin", ".pt", ".pth", ".npz"))} | set((stub or {}).get("other_weights") or ()))
         return {"path": path, "status": "skip", "format": "other",
-                "hint": f"no root *.safetensors shard ({', '.join(other) or 'no weights found'}); FreeToken reads safetensors and GGUF only"}
+                "hint": f"no root *.safetensors shard ({', '.join(other) or 'no weights found'}); Kernel-inference reads safetensors and GGUF only"}
     return None
 
 
@@ -230,7 +230,7 @@ def _header(path: str) -> dict:
 
 def _meta_tensor(meta: dict):
     import torch
-    from freetoken.models.weight import _ST_DTYPE
+    from kernel_inference.models.weight import _ST_DTYPE
 
     return torch.empty(meta["shape"], dtype=_ST_DTYPE[meta["dtype"]], device="meta")
 
@@ -278,8 +278,8 @@ class _MetaSafeOpen:
 
 
 def _meta_iter_expert_tensors_parallel(model_path, is_expert, **_kwargs):
-    from freetoken.models.loader import safetensors_weight_map
-    from freetoken.utils.hf import download_hf_weight
+    from kernel_inference.models.loader import safetensors_weight_map
+    from kernel_inference.utils.hf import download_hf_weight
 
     folder = download_hf_weight(model_path)
     for name, shard in safetensors_weight_map(folder).items():
@@ -313,13 +313,13 @@ def meta_reads(enabled: bool):
         return
     import safetensors
 
-    import freetoken.models.weight as weight
+    import kernel_inference.models.weight as weight
 
     real_open, real_parallel = safetensors.safe_open, weight.iter_expert_tensors_parallel
     swapped = []
     safetensors.safe_open = _MetaSafeOpen
     for module in list(sys.modules.values()):
-        if getattr(module, "__name__", "").startswith("freetoken.") and getattr(module, "iter_expert_tensors_parallel", None) is real_parallel:
+        if getattr(module, "__name__", "").startswith("kernel_inference.") and getattr(module, "iter_expert_tensors_parallel", None) is real_parallel:
             module.iter_expert_tensors_parallel = _meta_iter_expert_tensors_parallel
             swapped.append(module)
     try:
@@ -346,8 +346,8 @@ def _init_worker() -> None:
     logging.disable(logging.WARNING)
     import torch
 
-    from freetoken.distributed import set_tp_info
-    from freetoken.layers import rotary
+    from kernel_inference.distributed import set_tp_info
+    from kernel_inference.layers import rotary
 
     set_tp_info(rank=0, size=1)
     rotary.set_rope_device(torch.device("cpu"))
@@ -356,9 +356,9 @@ def _init_worker() -> None:
 def _engine_config(path: str, text_only: bool):
     import torch
 
-    from freetoken.distributed import try_get_tp_info
-    from freetoken.engine.config import EngineConfig
-    from freetoken.mm.config import ENCODER_KINDS, MultimodalConfig
+    from kernel_inference.distributed import try_get_tp_info
+    from kernel_inference.engine.config import EngineConfig
+    from kernel_inference.mm.config import ENCODER_KINDS, MultimodalConfig
 
     mm = MultimodalConfig(disabled_encoders=frozenset(ENCODER_KINDS) if text_only else frozenset())
     return EngineConfig(model_path=path, tp_info=try_get_tp_info(), dtype=torch.bfloat16, moe_strategy="offload", mm=mm)
@@ -367,10 +367,10 @@ def _engine_config(path: str, text_only: bool):
 def _build_model(config):
     import torch
 
-    from freetoken.engine.engine import _decode_target
-    from freetoken.layers.quantization import QuantBackend, set_quant_backend
-    from freetoken.models import create_model
-    from freetoken.utils.torch_utils import torch_dtype
+    from kernel_inference.engine.engine import _decode_target
+    from kernel_inference.layers.quantization import QuantBackend, set_quant_backend
+    from kernel_inference.models import create_model
+    from kernel_inference.utils.torch_utils import torch_dtype
 
     set_quant_backend(QuantBackend.parse(config.quant_backend))
     object.__setattr__(config.model_config, "moe_strategy", "offload")
@@ -413,7 +413,7 @@ def dense_load(path: str, config, model, *, meta: bool) -> tuple[list[str], list
     """(problems, warnings, facts) of the engine's dense weight load: what load_weight yields against the model's state dict."""
     import torch
 
-    from freetoken.models import load_weight
+    from kernel_inference.models import load_weight
 
     expected = model.state_dict()
     is_moe = bool(getattr(config.model_config, "is_moe", False))
@@ -454,10 +454,10 @@ def expert_load(path: str, config, model, *, meta: bool) -> list[str]:
     """Problems of filling every MoE layer's expert banks, as build_expert_banks fills them; nothing is kept."""
     import torch
 
-    from freetoken.engine.engine import offload_layer_methods
-    from freetoken.moe.expert_banks import method_groups
-    from freetoken.models.weight import experts_scattered
-    from freetoken.moe.expert_pieces import iter_expert_pieces
+    from kernel_inference.engine.engine import offload_layer_methods
+    from kernel_inference.moe.expert_banks import method_groups
+    from kernel_inference.models.weight import experts_scattered
+    from kernel_inference.moe.expert_pieces import iter_expert_pieces
 
     methods = offload_layer_methods(model)
     if methods is None:
@@ -575,7 +575,7 @@ def _skip_entry(dialect: str, modules: list[str], all_modules) -> list[str]:
 
 
 def _entry_matches(dialect: str, entry: str, name: str) -> bool:
-    from freetoken.layers.quantization.names import ct_set, name_set, substr_set
+    from kernel_inference.layers.quantization.names import ct_set, name_set, substr_set
 
     if dialect == "compressed-tensors":
         return ct_set((entry,), class_names=False)(name)
@@ -596,7 +596,7 @@ def _raw_skip_entries(path: str) -> list[str]:
 
 def lint_quant(path: str, table: dict, spec, hf_config) -> list[dict]:
     """Modules whose stored form contradicts what the quantization_config declares for them, with the skip-list edits that make the two agree."""
-    from freetoken.models.register import checkpoint_quant_config
+    from kernel_inference.models.register import checkpoint_quant_config
 
     quant = checkpoint_quant_config(path, hf_config, spec)
     dialect = getattr(quant, "dialect", "none")
@@ -620,7 +620,7 @@ def lint_quant(path: str, table: dict, spec, hf_config) -> list[dict]:
     if exempt_dense:
         findings.append({
             "id": "quant_unlisted_dense_router", "level": "config", "category": "loader",
-            "message": f"{len(exempt_dense)} modules FreeToken serves in bf16 anyway are stored bf16 and not listed as skipped: {group_names(exempt_dense)}; listing them works around a reader that wants the stored form to match the config",
+            "message": f"{len(exempt_dense)} modules Kernel-inference serves in bf16 anyway are stored bf16 and not listed as skipped: {group_names(exempt_dense)}; listing them works around a reader that wants the stored form to match the config",
             "fix": {"op": "skip_add", "entries": _skip_entry(dialect, exempt_dense, stored), "auto": True},
         })
     targets = _lint_ct_targets(path, table, dialect)
@@ -695,7 +695,7 @@ def lint_kv_scales(table: dict, spec) -> list[dict]:
         return []
     return [{
         "id": "kv_output_scale", "level": "rename", "category": "loader",
-        "message": f"{len(hits)} fp8 KV-cache scales stored as <k|v>_proj.output_scale ({group_names(hits, 2)}); vLLM reads them as k_scale / v_scale, FreeToken drops k_scale / v_scale but not output_scale",
+        "message": f"{len(hits)} fp8 KV-cache scales stored as <k|v>_proj.output_scale ({group_names(hits, 2)}); vLLM reads them as k_scale / v_scale, Kernel-inference drops k_scale / v_scale but not output_scale",
         "fix": {"op": "rename", "rules": [list(KV_SCALE_RULE)], "auto": True},
     }]
 
@@ -740,7 +740,7 @@ def lint_experts(table: dict, num_experts: int | None) -> list[dict]:
 
 
 def lint_vision(path: str, table: dict, spec, text_only: bool) -> list[dict]:
-    from freetoken.models.config import VISION_KEY_PREFIXES
+    from kernel_inference.models.config import VISION_KEY_PREFIXES
 
     if text_only or not spec.encoders:
         return []
@@ -756,7 +756,7 @@ def lint_vision(path: str, table: dict, spec, text_only: bool) -> list[dict]:
 
 
 def lint_misc(table: dict, hf_config) -> list[dict]:
-    from freetoken.layers.quantization.configs import quantization_config_of
+    from kernel_inference.layers.quantization.configs import quantization_config_of
 
     out = []
     dtypes = Counter(m["dtype"] for m in table.values())
@@ -764,7 +764,7 @@ def lint_misc(table: dict, hf_config) -> list[dict]:
         out.append({"id": "fp8_without_config", "level": "none", "category": "checkpoint",
                     "message": f"{dtypes['F8_E4M3'] + dtypes['F8_E5M2']} fp8 tensors but no quantization_config says how to read them (scales, block size)"})
     if any(n.endswith((".scales", ".biases")) for n in table) and any(m["dtype"] == "U32" for m in table.values()):
-        out.append({"id": "mlx", "level": "none", "category": "quant_method", "message": "MLX-quantized weights (.scales / .biases, U32 packing); FreeToken does not read MLX"})
+        out.append({"id": "mlx", "level": "none", "category": "quant_method", "message": "MLX-quantized weights (.scales / .biases, U32 packing); Kernel-inference does not read MLX"})
     return out
 
 
@@ -844,8 +844,8 @@ def check(path: str, text_only: bool) -> dict:
     t0 = time.time()
     hf_config = spec = table = None
     try:
-        from freetoken.models.register import get_model_spec
-        from freetoken.utils import cached_load_hf_config
+        from kernel_inference.models.register import get_model_spec
+        from kernel_inference.utils import cached_load_hf_config
 
         rec["stage"] = "files"
         table = read_tensor_table(path)
@@ -1003,7 +1003,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("targets", nargs="+", help="checkpoint directories or HF repo ids")
     ap.add_argument("--out", metavar="JSONL", help="append the records here; the fix scripts read them with --from-report")
-    ap.add_argument("--text-model-only", action="store_true", help="check as `ft serve --text-model-only` loads: no vision tower")
+    ap.add_argument("--text-model-only", action="store_true", help="check as `ki serve --text-model-only` loads: no vision tower")
     args = ap.parse_args()
 
     records = []

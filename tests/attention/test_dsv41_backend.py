@@ -13,10 +13,10 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.core import Batch, Context, Req, SamplingParams, get_global_ctx, set_global_ctx
-from freetoken.kvcache.dsv4.v41_cost_model import dsv41_pool_sizes
-from freetoken.kvcache.dsv4.v41_pool import DSV41PagedKVCache
-from freetoken.models.deepseek_v41.args import DeepseekV41Args
+from kernel_inference.core import Batch, Context, Req, SamplingParams, get_global_ctx, set_global_ctx
+from kernel_inference.kvcache.dsv4.v41_cost_model import dsv41_pool_sizes
+from kernel_inference.kvcache.dsv4.v41_pool import DSV41PagedKVCache
+from kernel_inference.models.deepseek_v41.args import DeepseekV41Args
 
 P, MRR, DEVICE = 128, 4, torch.device("cpu")
 RATIOS = (0, 2, 2, 1, 1)
@@ -34,7 +34,7 @@ def _ctx(pool):
 
 
 def _stack(swa_decoder_replay="exact", num_pages=32, max_seq_len=8192):
-    from freetoken.attention.dsv41_sparse import DSV41SparseAttnBackend
+    from kernel_inference.attention.dsv41_sparse import DSV41SparseAttnBackend
 
     args = DeepseekV41Args(n_layers=len(RATIOS), head_dim=512, index_head_dim=128, window_size=P, compress_ratios=RATIOS,
                            kv_source_layers=SOURCES, swa_decoder_replay=swa_decoder_replay)
@@ -114,7 +114,7 @@ def test_private_window_layers_address_per_request_rings():
     """Under bounded replay the decoder layers keep their window KV in per-request rings (slot =
     table row * P + pos % P), never in the radix-shared window pages; the encoder layers stay on
     the shared pool."""
-    from freetoken.attention.dsv41_sparse import PrefillSegment
+    from kernel_inference.attention.dsv41_sparse import PrefillSegment
 
     backend, pool, _ = _stack("bounded")
     assert pool.private_window_layer_ids == (3, 4) and not any(pool.is_private_window(l) for l in (0, 1, 2))
@@ -136,7 +136,7 @@ def test_private_window_layers_address_per_request_rings():
 
 
 def test_window_candidates_honor_the_floor_and_the_retained_prefix():
-    from freetoken.attention.dsv41_sparse import PrefillSegment
+    from kernel_inference.attention.dsv41_sparse import PrefillSegment
 
     backend, pool, _ = _stack()
     # a cold segment at positions [0, 10): query p sees [0, p]
@@ -191,7 +191,7 @@ def test_decode_snapshot_and_ring_context():
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="the selection kernels need CUDA")
 def test_topk_helpers():
-    from freetoken.attention.dsv41_sparse import DSV41SparseAttnBackend as B
+    from kernel_inference.attention.dsv41_sparse import DSV41SparseAttnBackend as B
 
     scores = torch.tensor([[[0.1, 5.0, 3.0, 7.0, 9.0]]], device="cuda")  # columns past live are never read
     live = torch.tensor([[3]], device="cuda", dtype=torch.int32)

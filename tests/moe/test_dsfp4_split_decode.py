@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-import freetoken.moe.fused_ds_fp4 as ds
+import kernel_inference.moe.fused_ds_fp4 as ds
 
 S, H, I, TOP_K = 64, 1024, 512, 6
 LIMIT = 7.0

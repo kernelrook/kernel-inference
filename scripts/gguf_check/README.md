@@ -1,6 +1,6 @@
 # gguf_check
 
-Checks for GGUF support of a model family: does FreeToken load most of the GGUF files people publish for it, and does it read them right.
+Checks for GGUF support of a model family: does Kernel-inference load most of the GGUF files people publish for it, and does it read them right.
 Run from the repo root with `PYTHONPATH=python` and transformers 5.18.
 
 | Script | Needs | Checks |
@@ -24,7 +24,7 @@ python scripts/gguf_check/check.py --report glm.jsonl
 ```
 
 `check.py` builds the model on the meta device and runs the family's weight reader on meta matrices, so a worker needs no RAM for the weights; it falls back to real reads only for a reader that needs the values.
-It prints `passed/total` per served GGUF architecture, the files of architectures FreeToken does not serve (draft models, ...), and the failures grouped by their first problem.
+It prints `passed/total` per served GGUF architecture, the files of architectures Kernel-inference does not serve (draft models, ...), and the failures grouped by their first problem.
 Every failure should be one of:
 
 - the family's loader refuses the file with a clear error (a type or layout we do not serve), or
@@ -38,5 +38,5 @@ Passing means the server builds the model and finds every tensor and kernel. It 
 On one or two real files per family, smallest and most common quant:
 
 - `tok_compare.py <gguf> <HF model dir>`: 0 differing texts. The reference is the model's own tokenizer, not llama.cpp.
-- `ft serve --model-path <file>`: a short eval (e.g. AIME problems) against llama.cpp on the same file, greedy outputs against llama.cpp, 48 staggered requests at concurrency 16 with no empty or corrupted output, and bs=1 tok/s.
+- `ki serve --model-path <file>`: a short eval (e.g. AIME problems) against llama.cpp on the same file, greedy outputs against llama.cpp, 48 staggered requests at concurrency 16 with no empty or corrupted output, and bs=1 tok/s.
 - `pytest tests/models tests/moe tests/kernels/test_ggml.py tests/server`.

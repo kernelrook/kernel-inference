@@ -1,16 +1,16 @@
-"""ft serve flag parsing: the speculative decoding and NVMe expert tier flags."""
+"""ki serve flag parsing: the speculative decoding and NVMe expert tier flags."""
 
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
 
-from freetoken.server.args import parse_args
+from kernel_inference.server.args import parse_args
 
 
 def _parse(*argv: str):
     hf = SimpleNamespace(to_dict=lambda: {"architectures": ["Qwen3ForCausalLM"], "torch_dtype": "bfloat16"})
-    with patch("freetoken.utils.cached_load_hf_config", lambda _path: hf):
+    with patch("kernel_inference.utils.cached_load_hf_config", lambda _path: hf):
         return parse_args(["--model", "/models/anon", *argv])[0]
 
 

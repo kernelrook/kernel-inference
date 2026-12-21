@@ -5,8 +5,8 @@ import torch
 import triton
 import triton.language as tl
 
-from freetoken.moe.gpt_oss_predictor import GptOssPredictor
-from freetoken.moe.gpt_oss_predictor_kernels import rank_and_stage
+from kernel_inference.moe.gpt_oss_predictor import GptOssPredictor
+from kernel_inference.moe.gpt_oss_predictor_kernels import rank_and_stage
 
 
 @triton.jit

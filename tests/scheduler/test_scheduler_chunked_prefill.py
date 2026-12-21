@@ -23,7 +23,7 @@ UID = 7
 
 
 def _setup_context() -> None:
-    from freetoken.core import Context, get_global_ctx, set_global_ctx
+    from kernel_inference.core import Context, get_global_ctx, set_global_ctx
 
     try:
         get_global_ctx()
@@ -32,10 +32,10 @@ def _setup_context() -> None:
 
 
 def _build_managers(num_pages):
-    from freetoken.scheduler.cache import CacheManager
-    from freetoken.scheduler.decode import DecodeManager
-    from freetoken.scheduler.prefill import PrefillManager
-    from freetoken.scheduler.table import TableManager
+    from kernel_inference.scheduler.cache import CacheManager
+    from kernel_inference.scheduler.decode import DecodeManager
+    from kernel_inference.scheduler.prefill import PrefillManager
+    from kernel_inference.scheduler.table import TableManager
 
     _setup_context()
     pt = torch.zeros((MAX_RUNNING + 1, WIDTH), dtype=torch.int32, device="cpu")
@@ -52,9 +52,9 @@ def _drive_chunked_prefill(cm, tm, pm, n_chunks):
     cache_handle) BEFORE the PREVIOUS chunk is cached. Intermediate chunks are NOT cached
     (like the real scheduler's ``continue``); the whole prompt is cached once when the final
     non-chunked chunk is processed."""
-    from freetoken.core import SamplingParams
-    from freetoken.scheduler.prefill import ChunkedReq
-    from freetoken.scheduler.utils import PendingReq
+    from kernel_inference.core import SamplingParams
+    from kernel_inference.scheduler.prefill import ChunkedReq
+    from kernel_inference.scheduler.utils import PendingReq
 
     prompt_len = n_chunks * CHUNK
     pm.pending_list = [PendingReq(uid=UID, input_ids=torch.arange(prompt_len, dtype=torch.int32),
@@ -92,8 +92,8 @@ def test_multichunk_overlap_no_double_free():
 
 def test_radix_hit_admission_reports_nonzero_cached_tokens():
     """A second request sharing a cached prefix admits with the prefix-cache hit recorded."""
-    from freetoken.core import SamplingParams
-    from freetoken.scheduler.utils import PendingReq
+    from kernel_inference.core import SamplingParams
+    from kernel_inference.scheduler.utils import PendingReq
 
     cm, tm, _dm, pm = _build_managers(num_pages=64)
     _drive_chunked_prefill(cm, tm, pm, n_chunks=4)  # whole 32-token prompt now in the radix cache
@@ -112,8 +112,8 @@ def test_radix_hit_admission_reports_nonzero_cached_tokens():
 
 def test_chunked_prompt_admission_reports_complete_length_once():
     """The first prepared chunk carries the full prompt usage; continuations carry none."""
-    from freetoken.core import SamplingParams
-    from freetoken.scheduler.utils import PendingReq
+    from kernel_inference.core import SamplingParams
+    from kernel_inference.scheduler.utils import PendingReq
 
     cm, _tm, _dm, pm = _build_managers(num_pages=64)
     prompt_len = 3 * CHUNK
@@ -139,8 +139,8 @@ def test_chunked_prompt_admission_reports_complete_length_once():
 
 
 def test_batched_prefill_carries_each_new_prompt_admission():
-    from freetoken.core import SamplingParams
-    from freetoken.scheduler.utils import PendingReq
+    from kernel_inference.core import SamplingParams
+    from kernel_inference.scheduler.utils import PendingReq
 
     _cm, _tm, _dm, pm = _build_managers(num_pages=64)
     pm.pending_list = [
@@ -153,9 +153,9 @@ def test_batched_prefill_carries_each_new_prompt_admission():
 
 
 def test_chunk_ends_before_an_image_it_would_cut_on_bidirectional_models():
-    from freetoken.core import SamplingParams
-    from freetoken.message import MMItem
-    from freetoken.scheduler.utils import PendingReq
+    from kernel_inference.core import SamplingParams
+    from kernel_inference.message import MMItem
+    from kernel_inference.scheduler.utils import PendingReq
 
     def chunk_lens(keep_images_whole):
         cm, tm, dm, pm = _build_managers(num_pages=64)
@@ -178,9 +178,9 @@ def test_chunk_ends_before_an_image_it_would_cut_on_bidirectional_models():
 
 def test_a_shared_pass_defers_an_image_it_cannot_hold_whole():
     """Another request took most of the pass: the image waits for a pass of its own instead of being cut at the leftover."""
-    from freetoken.core import SamplingParams
-    from freetoken.message import MMItem
-    from freetoken.scheduler.utils import PendingReq
+    from kernel_inference.core import SamplingParams
+    from kernel_inference.message import MMItem
+    from kernel_inference.scheduler.utils import PendingReq
 
     cm, tm, dm, pm = _build_managers(num_pages=128)
     pm.keep_images_whole = True
@@ -200,17 +200,17 @@ def test_a_shared_pass_defers_an_image_it_cannot_hold_whole():
 
 def test_the_sliding_window_pool_cap_cannot_recut_an_image():
     """The image boundary is decided after the pool cap: a pool of 5000 tokens ends the chunk before the image at 4900, not inside it."""
-    from freetoken.core import SamplingParams
-    from freetoken.distributed import set_tp_info, try_get_tp_info
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
-    from freetoken.message import MMItem
-    from freetoken.models.config import KVCacheGroupSpec
-    from freetoken.scheduler.cache import CacheManager
-    from freetoken.scheduler.decode import DecodeManager
-    from freetoken.scheduler.mm import cut_image_spans
-    from freetoken.scheduler.prefill import PrefillManager
-    from freetoken.scheduler.table import TableManager
-    from freetoken.scheduler.utils import PendingReq
+    from kernel_inference.core import SamplingParams
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.message import MMItem
+    from kernel_inference.models.config import KVCacheGroupSpec
+    from kernel_inference.scheduler.cache import CacheManager
+    from kernel_inference.scheduler.decode import DecodeManager
+    from kernel_inference.scheduler.mm import cut_image_spans
+    from kernel_inference.scheduler.prefill import PrefillManager
+    from kernel_inference.scheduler.table import TableManager
+    from kernel_inference.scheduler.utils import PendingReq
 
     _setup_context()
     if try_get_tp_info() is None:

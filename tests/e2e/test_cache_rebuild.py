@@ -1,6 +1,6 @@
 """Runtime cache rebuild against a real server.
 
-Boots ``ft serve`` on a small checkpoint and drives POST /v1/cache/rebuild for real: the whole
+Boots ``ki serve`` on a small checkpoint and drives POST /v1/cache/rebuild for real: the whole
 chain of HTTP route -> control message -> scheduler idle gate -> engine teardown -> pool resize
 -> page-table refresh -> CUDA-graph re-capture, then checks the server still generates. The same
 boot also drives /v1/cache/flush, which drops the prefix cache without touching the pools.
@@ -16,7 +16,7 @@ Gated behind ``needs_weights``:
   FREETOKEN_REBUILD_TEST_MODEL  small local model dir (falls back to FREETOKEN_TEST_MODEL)
   FREETOKEN_REBUILD_MIN_FREE_GIB  free-GPU-memory gate (default 20)
   FREETOKEN_REBUILD_BOOT_TIMEOUT  seconds to wait for "serving" (default 300)
-  FREETOKEN_REBUILD_EXTRA_ARGS    additional ft serve flags (e.g. offloaded MoE)
+  FREETOKEN_REBUILD_EXTRA_ARGS    additional ki serve flags (e.g. offloaded MoE)
 """
 
 from __future__ import annotations
@@ -129,7 +129,7 @@ def test_cache_rebuild_resizes_a_live_engine_and_keeps_serving(tmp_path):
     log = (tmp_path / "serve.log").open("w")
     proc = subprocess.Popen(
         [
-            sys.executable, "-m", "freetoken",
+            sys.executable, "-m", "kernel_inference",
             "--model-path", str(model_dir),
             "--served-model-name", "rebuild-test",
             "--host", "127.0.0.1",

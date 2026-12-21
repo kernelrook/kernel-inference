@@ -10,13 +10,13 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.distributed import set_tp_info, try_get_tp_info
-from freetoken.kvcache.cache_status import (
+from kernel_inference.distributed import set_tp_info, try_get_tp_info
+from kernel_inference.kvcache.cache_status import (
     compute_cache_floors,
     compute_cache_status_meta,
     compute_cache_unit_bytes,
 )
-from freetoken.kvcache.dsv4.v4_cost_model import _dsv4_window_floor_pages
+from kernel_inference.kvcache.dsv4.v4_cost_model import _dsv4_window_floor_pages
 
 
 def _init_tp() -> None:
@@ -25,7 +25,7 @@ def _init_tp() -> None:
 
 
 def _mha_engine(layers=4, pages=100, page_size=16, kv_heads=2, head_dim=64, dtype=torch.bfloat16):
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     _init_tp()
     eng = SimpleNamespace(
@@ -60,8 +60,8 @@ def test_kv_bytes_per_token_counts_the_draft_kv():
 def test_kv_and_swa_bytes_per_token_from_hybrid_pools():
     # HybridSWAKVCache owns two pools: the full one denominates kv_bytes_per_token (over its
     # own layers), the window one swa_bytes_per_token (token-granular).
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
-    from freetoken.models.config import KVCacheGroupSpec
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.models.config import KVCacheGroupSpec
 
     _init_tp()
     kv_heads, head_dim = 4, 32
@@ -211,7 +211,7 @@ def test_floors_dsv4_reports_real_window_floor():
             dsv4_args=SimpleNamespace(window_size=P), has_swa_attention=False
         ),
     )
-    from freetoken.kvcache.dsv4.v4_pool import DSV4PagedKVCache
+    from kernel_inference.kvcache.dsv4.v4_pool import DSV4PagedKVCache
 
     eng = SimpleNamespace(config=cfg, moe_offload_cache=None, linear_state_pool=None)
     eng.kv_cache = object.__new__(DSV4PagedKVCache)  # min_kv_tokens is a classmethod
@@ -256,7 +256,7 @@ def test_status_meta_reports_post_weights_baseline():
 
 
 def test_compute_cache_pools_reads_load_time_allocations():
-    from freetoken.kvcache.cache_status import compute_cache_pools
+    from kernel_inference.kvcache.cache_status import compute_cache_pools
 
     eng = SimpleNamespace(
         num_pages=90112,
@@ -279,7 +279,7 @@ def test_compute_cache_pools_reads_load_time_allocations():
 
 
 def test_compute_cache_pools_zero_for_missing_pools():
-    from freetoken.kvcache.cache_status import compute_cache_pools
+    from kernel_inference.kvcache.cache_status import compute_cache_pools
 
     eng = SimpleNamespace(num_pages=0, config=None, moe_offload_cache=None, linear_state_pool=None)
     assert compute_cache_pools(eng) == {

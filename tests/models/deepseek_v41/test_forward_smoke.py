@@ -187,10 +187,10 @@ def test_commit_dedup_onto_a_longer_prompts_pages_keeps_the_decoder_state(checkp
 @pytest.fixture
 def small_pieces(monkeypatch):
     """PREFILL_PIECE_ROWS shrunk to 64 so a tiny prompt spans several pieces (every module that binds the name)."""
-    import freetoken.kernel.triton.dsv4.rows as rows_mod
-    import freetoken.layers.quantization.linear.unquantized as unq
-    import freetoken.models.deepseek_v41.engram as engram_mod
-    import freetoken.models.deepseek_v41.moe as moe_mod
+    import kernel_inference.kernel.triton.dsv4.rows as rows_mod
+    import kernel_inference.layers.quantization.linear.unquantized as unq
+    import kernel_inference.models.deepseek_v41.engram as engram_mod
+    import kernel_inference.models.deepseek_v41.moe as moe_mod
 
     for mod in (rows_mod, unq, engram_mod, moe_mod):
         monkeypatch.setattr(mod, "PREFILL_PIECE_ROWS", 64)

@@ -233,7 +233,7 @@ def save_benchmark_run(payload: dict[str, Any], directory: Path) -> dict[str, An
     filename = f"benchmark-{benchmark.id}-{file_stamp}-{run_id}.json"
     run_directory = Path(directory).expanduser()
     document = {
-        "schema": "freetoken.benchmark-run.v1",
+        "schema": "kernel_inference.benchmark-run.v1",
         "run_id": run_id,
         "file": filename,
         "benchmark_id": benchmark.id,

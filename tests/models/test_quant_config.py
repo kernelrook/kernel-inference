@@ -20,10 +20,10 @@ from typing import Any, Callable
 import pytest
 import torch
 
-from freetoken.distributed.info import set_tp_info, try_get_tp_info
-from freetoken.engine.config import EngineConfig
-from freetoken.layers import set_rope_device
-from freetoken.layers.quantization import (
+from kernel_inference.distributed.info import set_tp_info, try_get_tp_info
+from kernel_inference.engine.config import EngineConfig
+from kernel_inference.layers import set_rope_device
+from kernel_inference.layers.quantization import (
     CompressedTensorsConfig,
     Fp8BlockConfig,
     ModelOptConfig,
@@ -32,19 +32,19 @@ from freetoken.layers.quantization import (
     QuantConfig,
     QuantKind,
 )
-from freetoken.layers.quantization.linear import (
+from kernel_inference.layers.quantization.linear import (
     Fp8BlockLinearMethod,
     Fp8TensorLinearMethod,
     Mxfp8LinearMethod,
     Nvfp4LinearMethod,
     UnquantizedLinearMethod,
 )
-from freetoken.layers.quantization.moe import Fp8BlockMoEMethod, Mxfp4MoEMethod, Nvfp4MoEMethod, UnquantizedMoEMethod
-from freetoken.models import create_model
-from freetoken.models.gpt_oss.moe import GptOssMoELayer, GptOssOffloadMoELayer
-from freetoken.models.register import checkpoint_quant_config, get_model_spec
-from freetoken.utils.hf import sidecar_quantization_config
-from freetoken.utils.torch_utils import torch_dtype
+from kernel_inference.layers.quantization.moe import Fp8BlockMoEMethod, Mxfp4MoEMethod, Nvfp4MoEMethod, UnquantizedMoEMethod
+from kernel_inference.models import create_model
+from kernel_inference.models.gpt_oss.moe import GptOssMoELayer, GptOssOffloadMoELayer
+from kernel_inference.models.register import checkpoint_quant_config, get_model_spec
+from kernel_inference.utils.hf import sidecar_quantization_config
+from kernel_inference.utils.torch_utils import torch_dtype
 
 MODELS = "/mnt/nvme/models"
 # the stored-tensor scan takes every checkpoint under this root (the case table above matches by name)
@@ -74,7 +74,7 @@ def build_meta_model(path: str, strategy: str):
         set_tp_info(0, 1)
     set_rope_device(torch.device("cpu"))
     config = EngineConfig(model_path=path, tp_info=try_get_tp_info(), dtype=torch.bfloat16, moe_strategy=strategy)
-    from freetoken.engine.engine import _decode_target
+    from kernel_inference.engine.engine import _decode_target
 
     object.__setattr__(config.model_config, "moe_strategy", strategy)
     object.__setattr__(config.model_config, "decode_target", _decode_target(config))
@@ -393,7 +393,7 @@ def test_probed_layers_get_the_method_their_config_says(case: Case, monkeypatch)
 
 def test_the_modelopt_sidecar_is_folded_into_the_hf_config(tmp_path):
     """An old ModelOpt export keeps its quantization config only in hf_quant_config.json; the config loader folds it in, so every reader of the config sees it."""
-    from freetoken.utils import cached_load_hf_config
+    from kernel_inference.utils import cached_load_hf_config
 
     (tmp_path / "config.json").write_text(json.dumps({"model_type": "qwen3_moe", "architectures": ["Qwen3MoeForCausalLM"]}))
     (tmp_path / "hf_quant_config.json").write_text(json.dumps({"producer": {"name": "modelopt", "version": "0.29.0"}, "quantization": {"quant_algo": "FP8", "exclude_modules": ["lm_head"]}}))
@@ -440,7 +440,7 @@ def test_modelopt_nvfp4_reads_the_activation_quantizer_from_config_groups(extra,
 
 def test_fp8_dialect_reads_the_block_size_and_the_nested_expert_dtype():
     """DeepSeek-V4.1 keeps the ``fp8`` dialect with 32x32 blocks and puts ``expert_dtype`` inside quantization_config."""
-    from freetoken.layers.quantization.scheme import fp8_block_size
+    from kernel_inference.layers.quantization.scheme import fp8_block_size
 
     q = {"quant_method": "fp8", "activation_scheme": "dynamic", "weight_block_size": [32, 32], "scale_fmt": "ue8m0", "expert_dtype": "fp4"}
     quant = QuantConfig.from_hf(SimpleNamespace(quantization_config=q))
@@ -458,7 +458,7 @@ def test_fp8_dialect_reads_the_block_size_and_the_nested_expert_dtype():
 
 
 def test_every_dialect_names_the_tensors_behind_its_schemes():
-    from freetoken.layers.quantization.registry import dialects
+    from kernel_inference.layers.quantization.registry import dialects
 
     for cls in dialects():
         for scheme in getattr(cls, "SCHEMES", {}).values():
@@ -480,7 +480,7 @@ def test_unsupported_dialects_fail_closed(tmp_path):
 
 # --------------------------------------------------------------------------- config against the stored tensors
 
-# leaf names FreeToken builds as Linear / MoE layers; routers, norms, convs never ask for a scheme
+# leaf names Kernel-inference builds as Linear / MoE layers; routers, norms, convs never ask for a scheme
 _LINEAR_LEAVES = {
     "q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj", "w1", "w2", "w3",
     "in_proj_qkv", "in_proj_z", "in_proj_a", "in_proj_b", "in_proj_ba", "out_proj", "qkv_proj", "gate_up_proj",

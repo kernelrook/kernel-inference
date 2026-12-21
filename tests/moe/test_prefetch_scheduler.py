@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import pytest
 
-from freetoken.moe.prefetch_scheduler import (
+from kernel_inference.moe.prefetch_scheduler import (
     BandwidthLatencyEstimator,
     DeadlinePrefetchScheduler,
     PrefetchTuning,
@@ -196,7 +196,7 @@ def test_reset_clears_all_state():
 def test_latency_estimator_zero_for_resident():
     tuning = PrefetchTuning()
     est = BandwidthLatencyEstimator(tuning, expert_bytes=1_000_000, pcie_gbs=10.0)
-    from freetoken.moe.prefetch_scheduler import SourceTier
+    from kernel_inference.moe.prefetch_scheduler import SourceTier
 
     assert est.estimate_fetch_s(0, 0, SourceTier.RESIDENT) == 0.0
     assert est.estimate_fetch_s(0, 0, SourceTier.RAM) > 0.0
@@ -204,7 +204,7 @@ def test_latency_estimator_zero_for_resident():
 
 def test_latency_estimator_scales_with_bytes():
     tuning = PrefetchTuning()
-    from freetoken.moe.prefetch_scheduler import SourceTier
+    from kernel_inference.moe.prefetch_scheduler import SourceTier
 
     small = BandwidthLatencyEstimator(tuning, expert_bytes=1_000_000, pcie_gbs=10.0)
     big = BandwidthLatencyEstimator(tuning, expert_bytes=10_000_000, pcie_gbs=10.0)
@@ -274,7 +274,7 @@ def test_unused_prediction_counted():
 # Disabled configuration is a strict no-op
 # --------------------------------------------------------------------------- #
 def test_disabled_scheduler_is_not_constructed():
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
     import torch
 
     cache = OffloadMoeCache(
@@ -296,7 +296,7 @@ def test_disabled_scheduler_is_not_constructed():
 
 
 def test_enabled_scheduler_constructs_and_ticks():
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
     import torch
 
     cache = OffloadMoeCache(
@@ -328,7 +328,7 @@ def test_enabled_scheduler_constructs_and_ticks():
 
 def test_unknown_scheduler_name_rejected():
     import pytest
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
     import torch
 
     with pytest.raises(ValueError, match="prefetch_scheduler"):

@@ -52,7 +52,7 @@ def _reference_fused_experts_decode(
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required")
 def test_fused_topk_accepts_triton_kernel_tuple_output():
-    from freetoken.moe.fused import fused_topk
+    from kernel_inference.moe.fused import fused_topk
 
     logits = torch.tensor(
         [[4.0, 1.0, -1.0, 2.0], [0.5, 3.0, 2.0, -2.0]],
@@ -73,7 +73,7 @@ def test_fused_topk_accepts_triton_kernel_tuple_output():
 @pytest.mark.parametrize("batch_size", [1, 2, 4, 8, 16, 24])
 @pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16])
 def test_fused_experts_decode_matches_reference_for_non_contiguous_slots(batch_size, dtype):
-    from freetoken.moe.fused import fused_experts_decode_impl
+    from kernel_inference.moe.fused import fused_experts_decode_impl
 
     device = torch.device("cuda")
     cache_size = 37
@@ -113,7 +113,7 @@ def test_fused_experts_decode_matches_reference_for_non_contiguous_slots(batch_s
 @pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16])
 @pytest.mark.parametrize("apply_router_weight_on_input", [False, True])
 def test_fused_experts_decode_matches_grouped_impl(dtype, apply_router_weight_on_input):
-    from freetoken.moe.fused import fused_experts_decode_impl, fused_experts_impl
+    from kernel_inference.moe.fused import fused_experts_decode_impl, fused_experts_impl
 
     device = torch.device("cuda")
     batch_size = 4
@@ -171,7 +171,7 @@ def test_fused_experts_decode_matches_grouped_impl(dtype, apply_router_weight_on
 @pytest.mark.parametrize("impl_name", ["decode", "grouped"])
 def test_fused_experts_with_per_expert_biases_match_reference(impl_name):
     """gpt-oss's expert banks carry per-expert biases: w1 before the gated activation, w2 before the routing weight."""
-    from freetoken.moe.fused import fused_experts_decode_impl, fused_experts_impl
+    from kernel_inference.moe.fused import fused_experts_decode_impl, fused_experts_impl
 
     device = torch.device("cuda")
     batch_size = 4
@@ -238,7 +238,7 @@ def test_fused_experts_with_per_expert_biases_match_reference(impl_name):
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required")
 def test_fused_experts_grouped_impl_is_cuda_graph_capturable():
-    from freetoken.moe.fused import fused_experts_impl
+    from kernel_inference.moe.fused import fused_experts_impl
 
     device = torch.device("cuda")
     dtype = torch.float16
@@ -296,7 +296,7 @@ def test_fused_experts_decode_activation_and_router_weight_modes(
     activation,
     apply_router_weight_on_input,
 ):
-    from freetoken.moe.fused import fused_experts_decode_impl
+    from kernel_inference.moe.fused import fused_experts_decode_impl
 
     device = torch.device("cuda")
     batch_size = 3
@@ -359,7 +359,7 @@ def test_fused_experts_decode_activation_and_router_weight_modes(
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required")
 def test_fused_topk_handles_non_power_of_2_k():
     """A top-10 router (qwen4_exp) must route like any other k."""
-    from freetoken.moe.fused import _torch_fused_topk, fused_topk
+    from kernel_inference.moe.fused import _torch_fused_topk, fused_topk
 
     gating = torch.randn(5, 64, device="cuda")
     hidden = torch.randn(5, 8, device="cuda")
@@ -378,8 +378,8 @@ def test_fused_topk_handles_non_power_of_2_k():
     [(1, 512, 10), (7, 512, 10), (129, 512, 10), (33, 512, 6), (4, 64, 3)],
 )
 def test_fused_topk_softmax_matches_torch_reference(num_tokens, num_experts, topk, renormalize):
-    from freetoken.kernel.triton.moe_router import fused_topk_softmax
-    from freetoken.moe.fused import _torch_fused_topk
+    from kernel_inference.kernel.triton.moe_router import fused_topk_softmax
+    from kernel_inference.moe.fused import _torch_fused_topk
 
     gen = torch.Generator(device="cuda").manual_seed(num_tokens * 31 + topk)
     gating = torch.randn(num_tokens, num_experts, generator=gen, device="cuda")
@@ -394,7 +394,7 @@ def test_fused_topk_softmax_matches_torch_reference(num_tokens, num_experts, top
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required")
 def test_fused_topk_softmax_ties_pick_the_lowest_expert_id():
-    from freetoken.kernel.triton.moe_router import fused_topk_softmax
+    from kernel_inference.kernel.triton.moe_router import fused_topk_softmax
 
     gating = torch.full((2, 8), -10.0, device="cuda")
     gating[0, [6, 2, 5]] = 1.0  # three-way tie for two slots
@@ -410,8 +410,8 @@ def test_fused_topk_softmax_ties_pick_the_lowest_expert_id():
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required")
 @pytest.mark.parametrize("limit_dtype", [torch.int32, torch.int64])
 def test_fused_topk_softmax_masks_padded_rows(limit_dtype):
-    from freetoken.kernel.triton.moe_router import fused_topk_softmax
-    from freetoken.moe.fused import _torch_fused_topk
+    from kernel_inference.kernel.triton.moe_router import fused_topk_softmax
+    from kernel_inference.moe.fused import _torch_fused_topk
 
     gen = torch.Generator(device="cuda").manual_seed(5)
     gating = torch.randn(16, 512, generator=gen, device="cuda")
@@ -428,7 +428,7 @@ def test_fused_topk_softmax_masks_padded_rows(limit_dtype):
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required")
 def test_fused_topk_softmax_is_cuda_graph_capturable():
     """The padded-row limit must come off the device tensor, not a host read baked into the graph."""
-    from freetoken.kernel.triton.moe_router import fused_topk_softmax
+    from kernel_inference.kernel.triton.moe_router import fused_topk_softmax
 
     gen = torch.Generator(device="cuda").manual_seed(11)
     gating = torch.randn(8, 512, generator=gen, device="cuda")
@@ -485,7 +485,7 @@ def _reference_sigmoid_topk(logits, bias, topk, renormalize, scale, n_group, top
     ],
 )
 def test_fused_topk_sigmoid_matches_torch_reference(num_tokens, num_experts, topk, n_group, topk_group, renormalize, scale):
-    from freetoken.kernel.triton.moe_router import fused_topk_sigmoid
+    from kernel_inference.kernel.triton.moe_router import fused_topk_sigmoid
 
     gen = torch.Generator(device="cuda").manual_seed(num_tokens * 31 + num_experts * 7 + topk)
     logits = torch.randn(num_tokens, num_experts, generator=gen, device="cuda")

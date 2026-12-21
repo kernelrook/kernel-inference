@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.models.mistral_large5.vision import VisionAttention, VisionEncoder
+from kernel_inference.models.mistral_large5.vision import VisionAttention, VisionEncoder
 
 needs_cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
@@ -94,7 +94,7 @@ def test_merge_matches_hf_patch_merger_layout():
 def test_iter_vision_weights_renames_and_fuses(tmp_path):
     from safetensors.torch import save_file
 
-    from freetoken.models.mistral_large5.weight import iter_vision_weights
+    from kernel_inference.models.mistral_large5.weight import iter_vision_weights
 
     d = HIDDEN
     tensors = {

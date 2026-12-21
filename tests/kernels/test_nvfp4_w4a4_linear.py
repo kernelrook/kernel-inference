@@ -45,11 +45,11 @@ def _dequant(packed: torch.Tensor, scale: torch.Tensor, row_global: torch.Tensor
 def _small_batch_route(N, K, M, max_tokens=16):
     if torch.cuda.get_device_capability() != (12, 0):
         return None
-    from freetoken.kernel import gluon
+    from kernel_inference.kernel import gluon
 
     if not gluon.available():
         return None
-    from freetoken.kernel.gluon.nvfp4.linear.sm120_gemv import gemv_config
+    from kernel_inference.kernel.gluon.nvfp4.linear.sm120_gemv import gemv_config
 
     return gemv_config(N, K, M, max_tokens)
 
@@ -57,8 +57,8 @@ def _small_batch_route(N, K, M, max_tokens=16):
 @pytest.mark.parametrize("rows,K", [(1, 2048), (7, 2080), (300, 5376)])
 def test_swizzled_scales_are_the_cublas_128x4_layout(rows, K):
     """Same codes either way; the swizzled scales are the linear ones in cuBLAS's [row tile, k tile, 32, 4, 4] order, zero padded."""
-    from freetoken.kernel.triton.nvfp4_act_quant import quantize_nvfp4
-    from freetoken.layers.quantization.linear.nvfp4 import _swizzle_128x4
+    from kernel_inference.kernel.triton.nvfp4_act_quant import quantize_nvfp4
+    from kernel_inference.layers.quantization.linear.nvfp4 import _swizzle_128x4
 
     x = torch.randn(rows, K, device="cuda", dtype=torch.bfloat16)
     g = (x.float().abs().max() / 2688).reshape(1)
@@ -76,9 +76,9 @@ def test_w4a4_linear_matches_nvfp4_activation_reference(kernel_name, M, N, K, pa
     """finalize + apply against a torch emulation: W4A4, or W4A16 where the sm_120 small-batch kernels take the batch (M <= 16 for cublas,
     M <= 8 for b12x, at 512 x 1024; 528 x 2080 fits neither and keeps the GEMM; N = 12 must be refused, b12x returns garbage there);
     parts_differ gives the halves of a fused weight different globals, and the larger one applies to both."""
-    from freetoken.layers.quantization.linear.base import LinearConfig
-    from freetoken.layers.quantization.linear.nvfp4 import Nvfp4LinearMethod
-    from freetoken.layers.quantization.scheme import nvfp4_scheme
+    from kernel_inference.layers.quantization.linear.base import LinearConfig
+    from kernel_inference.layers.quantization.linear.nvfp4 import Nvfp4LinearMethod
+    from kernel_inference.layers.quantization.scheme import nvfp4_scheme
 
     kernel = next(c for c in Nvfp4LinearMethod.candidates if c.name == kernel_name)()
     reason = kernel.unusable_reason(LinearConfig(K, N, (N // 2, N // 2), nvfp4_scheme(input_scale=True)))
@@ -121,7 +121,7 @@ def test_sm120_gemv_tiles_match_dequant_reference(N, K, T):
     route = _small_batch_route(N, K, T)
     if route is None:
         pytest.skip("needs sm_120 with Gluon")
-    from freetoken.layers.quantization.linear.nvfp4 import _swizzle_128x4
+    from kernel_inference.layers.quantization.linear.nvfp4 import _swizzle_128x4
 
     g = torch.Generator(device="cuda").manual_seed(0)
     weight = torch.randint(0, 256, (N, K // 2), dtype=torch.uint8, device="cuda", generator=g)
@@ -138,9 +138,9 @@ def test_sm120_gemv_tiles_match_dequant_reference(N, K, T):
 @pytest.mark.parametrize("M", [0, 4, 64])
 def test_w4a4_linear_takes_row_strided_and_empty_inputs(kernel_name, M):
     """A row-strided slice and an empty batch give the same output as a contiguous input, on both the small-batch and the GEMM route."""
-    from freetoken.layers.quantization.linear.base import LinearConfig
-    from freetoken.layers.quantization.linear.nvfp4 import Nvfp4LinearMethod
-    from freetoken.layers.quantization.scheme import nvfp4_scheme
+    from kernel_inference.layers.quantization.linear.base import LinearConfig
+    from kernel_inference.layers.quantization.linear.nvfp4 import Nvfp4LinearMethod
+    from kernel_inference.layers.quantization.scheme import nvfp4_scheme
 
     N, K = 512, 1024
     kernel = next(c for c in Nvfp4LinearMethod.candidates if c.name == kernel_name)()

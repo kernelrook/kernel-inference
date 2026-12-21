@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.moe.gpt_oss_predictor import CAPTURE_LOCATION, GptOssPredictor
+from kernel_inference.moe.gpt_oss_predictor import CAPTURE_LOCATION, GptOssPredictor
 
 
 def checkpoint(tmp_path):
@@ -33,7 +33,7 @@ def make_predictor(tmp_path, device='cpu', kind='gpt-oss', count=1):
     layers *= count
     predictor_class = GptOssPredictor
     if kind == 'qwen':
-        from freetoken.moe.qwen4_predictor import Qwen4Predictor
+        from kernel_inference.moe.qwen4_predictor import Qwen4Predictor
         predictor_class = Qwen4Predictor
         state = torch.load(path, weights_only=True)
         state['trace_metadata']['capture_location'] = Qwen4Predictor.capture_location
@@ -83,7 +83,7 @@ def test_mismatched_checkpoint_is_rejected(tmp_path):
 
 
 def test_qwen_predictor_uses_distinct_tap_and_pools_layers(tmp_path):
-    from freetoken.moe.qwen4_predictor import Qwen4Predictor
+    from kernel_inference.moe.qwen4_predictor import Qwen4Predictor
 
     path, layers = checkpoint(tmp_path)
     with pytest.raises(ValueError, match='pre-attention'):
@@ -192,7 +192,7 @@ def test_close_drains_outstanding_prediction_before_report(tmp_path):
 
 
 def test_gpt_oss_hooks_use_pre_attention_same_layer(monkeypatch):
-    from freetoken.models.gpt_oss import model
+    from kernel_inference.models.gpt_oss import model
     events = []
     hidden, residual = torch.tensor([[2., 3.]]), torch.tensor([[4., 5.]])
     layer = object.__new__(model.GptOssDecoderLayer)
@@ -221,13 +221,13 @@ def test_gpt_oss_hooks_use_pre_attention_same_layer(monkeypatch):
 
 @pytest.mark.parametrize('offload', [False, True])
 def test_gpt_oss_targets_precede_slot_rewrite(monkeypatch, offload):
-    import freetoken.core
-    from freetoken.models.gpt_oss import moe
+    import kernel_inference.core
+    from kernel_inference.models.gpt_oss import moe
     layer = object.__new__(moe.GptOssOffloadMoELayer if offload else moe.GptOssMoELayer)
     layer.layer_id, layer.top_k = 3, 2
     ids, weights = torch.tensor([[1, 2]]), torch.tensor([[.6, .4]])
     monkeypatch.setattr(moe, '_route', lambda logits, k: (weights, ids.clone()))
-    monkeypatch.setattr(freetoken.core, 'get_global_ctx', lambda: SimpleNamespace(batch=SimpleNamespace(is_prefill=False)))
+    monkeypatch.setattr(kernel_inference.core, 'get_global_ctx', lambda: SimpleNamespace(batch=SimpleNamespace(is_prefill=False)))
     observed = []
     layer.expert_predictor = SimpleNamespace(target=lambda l, actual: observed.append((l, actual.clone())))
     def execute(hidden, w, actual):
@@ -259,9 +259,9 @@ def test_same_layer_and_token_alignment_are_enforced(tmp_path):
 @pytest.mark.parametrize('layer_id', [0, 1])
 @pytest.mark.parametrize('bank_dtype', [torch.float32, torch.uint8])
 def test_gpu_staging_wrong_forecast_demand_fallback_and_graph(tmp_path, policy, kind, layer_id, bank_dtype):
-    from freetoken.kernel.pinned import copy_to_pinned_tensor
-    from freetoken.moe.offload_cache import OffloadMoeCache
-    from freetoken.moe.gpt_oss_predictor_staging import GptOssStaging
+    from kernel_inference.kernel.pinned import copy_to_pinned_tensor
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.gpt_oss_predictor_staging import GptOssStaging
     cache = OffloadMoeCache(num_layers=2, num_experts=4, cache_size=6, device=torch.device('cuda'),
                             cache_policy=policy, prefill_overlap=False)
     sources = {name: [copy_to_pinned_tensor(torch.stack([torch.full((4, 4), offset+e+100*l, dtype=bank_dtype) for e in range(4)])) for l in range(2)]
@@ -313,9 +313,9 @@ def test_gpu_staging_wrong_forecast_demand_fallback_and_graph(tmp_path, policy, 
 @pytest.mark.parametrize('kind', ['gpt-oss', 'qwen'])
 @pytest.mark.parametrize('layer_id', [0, 1])
 def test_gpu_admission_installs_forecasts_in_persistent_slots_and_graph(tmp_path, kind, layer_id):
-    from freetoken.kernel.pinned import copy_to_pinned_tensor
-    from freetoken.moe.offload_cache import OffloadMoeCache
-    from freetoken.moe.gpt_oss_predictor_staging import PredictiveAdmission
+    from kernel_inference.kernel.pinned import copy_to_pinned_tensor
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.gpt_oss_predictor_staging import PredictiveAdmission
     cache = OffloadMoeCache(num_layers=2, num_experts=4, cache_size=6, device=torch.device('cuda'),
                             cache_policy='lru', prefill_overlap=False)
     sources = {name: [copy_to_pinned_tensor(torch.stack([torch.full((4, 4), offset+e+100*l, dtype=torch.uint8) for e in range(4)])) for l in range(2)]
@@ -363,8 +363,8 @@ def test_gpu_admission_installs_forecasts_in_persistent_slots_and_graph(tmp_path
 @pytest.mark.parametrize('budget', [0, 4, 10])
 def test_sorted_forecast_matches_quadratic_ranking(experts, budget):
     import triton
-    from freetoken.moe.gpt_oss_predictor_kernels import rank_and_stage
-    from freetoken.moe.predictor_rank import rank_and_stage_sorted
+    from kernel_inference.moe.gpt_oss_predictor_kernels import rank_and_stage
+    from kernel_inference.moe.predictor_rank import rank_and_stage_sorted
     torch.manual_seed(5)
     scores = torch.randint(-3, 4, (1, experts), device='cuda').float()
     scores[0, 0] = -0.
@@ -385,8 +385,8 @@ def test_sorted_forecast_matches_quadratic_ranking(experts, budget):
 
 
 def test_predictive_policy_requires_checkpoint_and_selects_staging():
-    from freetoken.engine.config import EngineConfig
-    from freetoken.distributed import DistributedInfo
+    from kernel_inference.engine.config import EngineConfig
+    from kernel_inference.distributed import DistributedInfo
     args = dict(model_path='unused', tp_info=DistributedInfo(0,1), dtype=torch.bfloat16)
     with pytest.raises(ValueError, match='requires a predictor checkpoint'):
         EngineConfig(**args, moe_cache_policy='predictive')
@@ -411,9 +411,9 @@ def test_oracle_replay_keeps_real_router_and_alignment(tmp_path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     OraclePredictor, RouterRecorder = module.OraclePredictor, module.RouterRecorder
-    from freetoken.kernel.pinned import copy_to_pinned_tensor
-    from freetoken.moe.offload_cache import OffloadMoeCache
-    from freetoken.moe.gpt_oss_predictor_staging import GptOssStaging
+    from kernel_inference.kernel.pinned import copy_to_pinned_tensor
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.gpt_oss_predictor_staging import GptOssStaging
     path, layers = checkpoint(tmp_path)
     metadata = torch.load(path, weights_only=True)['trace_metadata']
     record = tmp_path / 'oracle.pt'
@@ -482,7 +482,7 @@ def test_oracle_replay_keeps_real_router_and_alignment(tmp_path):
 @pytest.mark.parametrize('hidden,experts', [(2560, 512), (2880, 128), (100, 31), (4, 4)])
 @pytest.mark.parametrize('dtype', [torch.float32, torch.bfloat16])
 def test_tiled_linear_scores_match_torch(hidden, experts, dtype):
-    from freetoken.moe.gpt_oss_predictor_kernels import launch_linear_scores
+    from kernel_inference.moe.gpt_oss_predictor_kernels import launch_linear_scores
     x = torch.randn(3, hidden, device='cuda', dtype=torch.bfloat16)
     weight, bias = torch.randn(experts, hidden, device='cuda').to(dtype), torch.randn(experts, device='cuda')
     scores = torch.empty(3, experts, device='cuda')

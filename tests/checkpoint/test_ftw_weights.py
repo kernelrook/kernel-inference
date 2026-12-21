@@ -2,8 +2,8 @@
 
 import torch
 
-from freetoken.checkpoint.ftw import FTWReader, FTWWriter, ftw_tensor_names, iter_ftw_weights
-from freetoken.models.weight import ftw_lacks_vision, load_weight
+from kernel_inference.checkpoint.ftw import FTWReader, FTWWriter, ftw_tensor_names, iter_ftw_weights
+from kernel_inference.models.weight import ftw_lacks_vision, load_weight
 
 
 def _write_ftw(out_dir, names):

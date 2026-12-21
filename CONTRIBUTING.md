@@ -9,7 +9,7 @@ Report problems in the [issue tracker](https://github.com/kernelrook/Kernel-infe
 ## Reporting issues
 
 1. **Search first.** Search [existing issues](https://github.com/kernelrook/Kernel-inference/issues?q=is%3Aissue); if one matches, comment there.
-2. **Describe the problem clearly.** A report we cannot reproduce is a report we cannot fix. Include your hardware (GPU and VRAM, CPU, system RAM), OS, NVIDIA driver version, FreeToken version (`ft --version`, or the version shown in the Desktop app), the exact checkpoint (the Hugging Face or ModelScope ID, e.g. `Qwen/Qwen3.6-35B-A3B-FP8`, not just the model name), the command, and the full log, not a screenshot of the last line. Mention anything else that may matter: other GPUs in the machine, WSL, proxies.
+2. **Describe the problem clearly.** A report we cannot reproduce is a report we cannot fix. Include your hardware (GPU and VRAM, CPU, system RAM), OS, NVIDIA driver version, Kernel-inference version (`ki --version`, or the version shown in the Desktop app), the exact checkpoint (the Hugging Face or ModelScope ID, e.g. `Qwen/Qwen3.6-35B-A3B-FP8`, not just the model name), the command, and the full log, not a screenshot of the last line. Mention anything else that may matter: other GPUs in the machine, WSL, proxies.
 3. **Building from source: check against `main`.** Many problems are already fixed on `main`. Pull, rebuild, confirm the problem still happens, and include the commit you tested (`git rev-parse --short HEAD`).
 
 Issues that do not follow these guidelines may be closed until the missing information is provided.
@@ -69,4 +69,4 @@ PRs are squash-merged, so the **PR title** must follow the same format, because 
 
 ## License
 
-By contributing to FreeToken, you agree that your contributions will be licensed under the [LICENSE](LICENSE) in the root of this repository.
+By contributing to Kernel-inference, you agree that your contributions will be licensed under the [LICENSE](LICENSE) in the root of this repository.

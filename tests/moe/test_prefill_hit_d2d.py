@@ -10,7 +10,7 @@ import os
 import pytest
 import torch
 
-from freetoken.moe.offload_cache import OffloadMoeCache
+from kernel_inference.moe.offload_cache import OffloadMoeCache
 
 CUDA = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 JIT = pytest.mark.skipif(
@@ -62,7 +62,7 @@ def _seed_resident(cache, sources, layer_id: int, expert_id: int, slot: int) -> 
 @JIT
 @BATCH_API
 def test_batch_memcpy_roundtrip():
-    from freetoken.kernel.batch_memcpy import batch_memcpy_jit
+    from kernel_inference.kernel.batch_memcpy import batch_memcpy_jit
 
     rows, feat = 16, 1024
     src = torch.randint(0, 256, (rows, feat), dtype=torch.uint8).pin_memory()
@@ -82,7 +82,7 @@ def test_batch_memcpy_roundtrip():
 @JIT
 @BATCH_API
 def test_batch_memcpy_probe_waits_for_current_stream():
-    from freetoken.kernel.batch_memcpy import load_batch_memcpy
+    from kernel_inference.kernel.batch_memcpy import load_batch_memcpy
 
     # Compile and initialize the binding before queuing work so JIT cannot drain it.
     load_batch_memcpy()

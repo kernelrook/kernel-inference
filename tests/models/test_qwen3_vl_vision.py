@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 import torch
 
-from freetoken.distributed import set_tp_info, try_get_tp_info
-from freetoken.models.qwen3_vl import Qwen3VLVisionModel, VisionConfig
+from kernel_inference.distributed import set_tp_info, try_get_tp_info
+from kernel_inference.models.qwen3_vl import Qwen3VLVisionModel, VisionConfig
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 

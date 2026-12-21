@@ -8,7 +8,7 @@ import torch
 
 
 def test_shard_tensor_splits_vocab_with_ceil_partition():
-    from freetoken.models.loader import shard_tensor
+    from kernel_inference.models.loader import shard_tensor
 
     value = torch.arange(5 * 2, dtype=torch.float32).reshape(5, 2)
 
@@ -35,7 +35,7 @@ def test_iter_weight_files_reads_shards_from_an_indexed_subdirectory(tmp_path):
     """FP4-Local releases keep shards in tensors/; the root glob alone finds nothing."""
     import json
     import os
-    from freetoken.models.loader import iter_weight_files
+    from kernel_inference.models.loader import iter_weight_files
 
     sub = tmp_path / "tensors"
     sub.mkdir()
@@ -61,7 +61,7 @@ def test_iter_weight_files_reads_shards_from_an_indexed_subdirectory(tmp_path):
 def test_iter_weight_files_lets_the_index_decide_which_shards_load(tmp_path):
     """The index is authoritative: it may name root and subdirectory shards; an unlisted root file is not loaded."""
     import json
-    from freetoken.models.loader import iter_weight_files
+    from kernel_inference.models.loader import iter_weight_files
 
     root = tmp_path / "model-00001-of-00002.safetensors"
     root.write_bytes(b"")
@@ -87,7 +87,7 @@ def test_iter_weight_files_lets_the_index_decide_which_shards_load(tmp_path):
 
 def test_iter_weight_files_falls_back_to_root_shards_without_an_index(tmp_path):
     """No index: the root glob loads, excluding consolidated.safetensors unless it is the only shard."""
-    from freetoken.models.loader import iter_weight_files
+    from kernel_inference.models.loader import iter_weight_files
 
     a = tmp_path / "model-00001-of-00002.safetensors"
     b = tmp_path / "model-00002-of-00002.safetensors"
@@ -104,7 +104,7 @@ def test_iter_weight_files_falls_back_to_root_shards_without_an_index(tmp_path):
 
 def test_iter_root_safetensor_files_from_index_keeps_only_root_index_shards(tmp_path):
     import json
-    from freetoken.models.loader import iter_root_safetensor_files_from_index
+    from kernel_inference.models.loader import iter_root_safetensor_files_from_index
 
     root_a = tmp_path / "model-00000-of-00002.safetensors"
     root_b = tmp_path / "model-00001-of-00002.safetensors"
@@ -134,7 +134,7 @@ def test_iter_root_safetensor_files_from_index_keeps_only_root_index_shards(tmp_
 
 def test_iter_root_safetensor_files_from_index_rejects_subdirectory_model_path(tmp_path):
     import pytest
-    from freetoken.models.loader import iter_root_safetensor_files_from_index
+    from kernel_inference.models.loader import iter_root_safetensor_files_from_index
 
     subdir = tmp_path / "original"
     subdir.mkdir()
@@ -145,14 +145,14 @@ def test_iter_root_safetensor_files_from_index_rejects_subdirectory_model_path(t
 
 def test_iter_root_safetensor_files_from_index_requires_root_shards(tmp_path):
     import pytest
-    from freetoken.models.loader import iter_root_safetensor_files_from_index
+    from kernel_inference.models.loader import iter_root_safetensor_files_from_index
 
     with pytest.raises(ValueError, match="No root GPT-OSS safetensors shards"):
         iter_root_safetensor_files_from_index(str(tmp_path))
 
 
 def test_shard_tensor_replicates_kv_heads_when_tp_exceeds_kv_heads():
-    from freetoken.models.loader import shard_tensor
+    from kernel_inference.models.loader import shard_tensor
 
     value = torch.arange(2 * 4, dtype=torch.float32).reshape(2, 4)
 
@@ -192,7 +192,7 @@ def test_shard_tensor_replicates_kv_heads_when_tp_exceeds_kv_heads():
 
 
 def test_merge_stream_buffers_qkv_until_all_slots_arrive():
-    from freetoken.models.loader import MergeRule, iter_merged_tensors
+    from kernel_inference.models.loader import MergeRule, iter_merged_tensors
 
     tensors = [
         ("model.layers.0.self_attn.q_proj.weight", torch.full((1, 2), 1.0)),
@@ -214,7 +214,7 @@ def test_merge_stream_buffers_qkv_until_all_slots_arrive():
 
 def test_iter_merged_tensors_reports_incomplete_merge_with_model_name():
     import pytest
-    from freetoken.models.loader import MergeRule, iter_merged_tensors
+    from kernel_inference.models.loader import MergeRule, iter_merged_tensors
 
     rules = {
         ".q_proj": MergeRule(".qkv_proj", "q", ("q", "k", "v")),
@@ -227,7 +227,7 @@ def test_iter_merged_tensors_reports_incomplete_merge_with_model_name():
 
 
 def test_stack_expert_tensors_after_all_experts_arrive():
-    from freetoken.models.loader import iter_stacked_experts
+    from kernel_inference.models.loader import iter_stacked_experts
 
     expert_pattern = re.compile(
         r"^(?P<prefix>.+\.experts)\.(?P<idx>\d+)\.(?P<name>.+)$"
@@ -254,7 +254,7 @@ def test_stack_expert_tensors_after_all_experts_arrive():
 
 
 def test_stacked_expert_pieces_pair_each_layer_in_arrival_order():
-    from freetoken.moe.expert_pieces import stacked_expert_pieces
+    from kernel_inference.moe.expert_pieces import stacked_expert_pieces
 
     config = SimpleNamespace(num_layers=2, num_experts=2)
     tensors = [
@@ -277,9 +277,9 @@ def test_stacked_expert_pieces_pair_each_layer_in_arrival_order():
 def test_gpt_oss_serial_experts_complete_one_layer_before_reading_another(tmp_path, monkeypatch):
     import json
     from safetensors.torch import save_file
-    import freetoken.models.gpt_oss.weight as weight
-    from freetoken.distributed import DistributedInfo
-    from freetoken.layers.quantization import QuantKind
+    import kernel_inference.models.gpt_oss.weight as weight
+    from kernel_inference.distributed import DistributedInfo
+    from kernel_inference.layers.quantization import QuantKind
     monkeypatch.setattr(weight, 'get_tp_info', lambda: DistributedInfo(0, 1))
     config = SimpleNamespace(num_layers=2, num_experts=2, moe_intermediate_size=64, moe_weight_format='mxfp4')
     shapes = dict(gate_up_proj_blocks=(2, 128, 4, 16), gate_up_proj_scales=(2, 128, 4),
@@ -314,7 +314,7 @@ def test_gpt_oss_serial_experts_complete_one_layer_before_reading_another(tmp_pa
     assert next(pieces)[0] == 1
     assert reads == [0]*6 + [1]*6
 def test_stacked_expert_pieces_skip_the_layers_of_other_formats():
-    from freetoken.moe.expert_pieces import stacked_expert_pieces
+    from kernel_inference.moe.expert_pieces import stacked_expert_pieces
 
     config = SimpleNamespace(num_layers=3, num_experts=2)
     tensors = [

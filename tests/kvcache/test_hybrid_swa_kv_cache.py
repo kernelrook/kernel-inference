@@ -7,14 +7,14 @@ import torch
 
 
 def _init_tp() -> None:
-    from freetoken.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)
 
 
 def _hybrid_model_config():
-    from freetoken.models.config import (
+    from kernel_inference.models.config import (
         FullAttentionGroupConfig,
         ModelConfig,
         RotaryConfig,
@@ -76,7 +76,7 @@ def _hybrid_model_config():
 
 
 def _kv_group_specs():
-    from freetoken.models.config import KVCacheGroupSpec
+    from kernel_inference.models.config import KVCacheGroupSpec
 
     return (
         KVCacheGroupSpec(
@@ -97,16 +97,16 @@ def _kv_group_specs():
 
 
 def _patch_tp(monkeypatch) -> None:
-    from freetoken.distributed.info import DistributedInfo
+    from kernel_inference.distributed.info import DistributedInfo
 
     monkeypatch.setattr(
-        "freetoken.kvcache.hybrid_swa_pool.get_tp_info",
+        "kernel_inference.kvcache.hybrid_swa_pool.get_tp_info",
         lambda: DistributedInfo(rank=0, size=1),
     )
 
 
 def test_hybrid_swa_cache_maps_layers_to_physical_groups(monkeypatch):
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
 
     _patch_tp(monkeypatch)
 
@@ -133,8 +133,8 @@ def test_hybrid_swa_cache_maps_layers_to_physical_groups(monkeypatch):
 
 
 def test_create_kvcache_pool_uses_hybrid_swa_cache(monkeypatch):
-    from freetoken.kvcache import create_kvcache_pool
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.kvcache import create_kvcache_pool
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
 
     _patch_tp(monkeypatch)
 
@@ -152,9 +152,9 @@ def test_create_kvcache_pool_uses_hybrid_swa_cache(monkeypatch):
 
 
 def test_adjust_config_resolves_swa_cache_type():
-    from freetoken.distributed import DistributedInfo
-    from freetoken.engine.engine import _adjust_config
-    from freetoken.scheduler.config import SchedulerConfig
+    from kernel_inference.distributed import DistributedInfo
+    from kernel_inference.engine.engine import _adjust_config
+    from kernel_inference.scheduler.config import SchedulerConfig
 
     _init_tp()
     # `--cache-type radix` on a SWA model materializes to the global-paged SWA radix cache

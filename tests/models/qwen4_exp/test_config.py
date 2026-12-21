@@ -4,12 +4,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from freetoken.attention import AttnType
-from freetoken.models.config import (
+from kernel_inference.attention import AttnType
+from kernel_inference.models.config import (
     FullAttentionGroupConfig,
     LinearGatedDeltaGroupConfig,
 )
-from freetoken.models.qwen4_exp.config import parse_config
+from kernel_inference.models.qwen4_exp.config import parse_config
 
 from .common import LOVEDHEART_NVFP4_FP8, NVIDIA_NVFP4, QWEN_FP8, RADIXARK_NVFP4
 
@@ -93,7 +93,7 @@ def test_groups_and_layer_split():
 
 
 def _spec_hf_config(**spec):
-    from freetoken.engine.config import SpeculativeConfig
+    from kernel_inference.engine.config import SpeculativeConfig
 
     hf = _hf_config()
     hf.text_config.mtp_num_hidden_layers = 1
@@ -226,7 +226,7 @@ BF16_PREFIXES = (
 
 
 def _quant(hf, tmp_path):
-    from freetoken.models.register import checkpoint_quant_config, get_model_spec
+    from kernel_inference.models.register import checkpoint_quant_config, get_model_spec
 
     return checkpoint_quant_config(str(tmp_path), hf, get_model_spec(hf.architectures[0]))
 
@@ -279,9 +279,9 @@ def _write_checkpoint_config(path, **fields) -> None:
 def test_the_engine_serves_the_model_card_1m_recipe(tmp_path):
     import torch
 
-    from freetoken.distributed import DistributedInfo
-    from freetoken.engine.config import EngineConfig
-    from freetoken.mm.config import ENCODER_KINDS, MultimodalConfig
+    from kernel_inference.distributed import DistributedInfo
+    from kernel_inference.engine.config import EngineConfig
+    from kernel_inference.mm.config import ENCODER_KINDS, MultimodalConfig
 
     _write_checkpoint_config(tmp_path)
     config = EngineConfig(

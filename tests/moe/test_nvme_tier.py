@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.moe.nvme_tier import ExpertPiece, NvmeExpertTier, check_pieces, locate_pieces
+from kernel_inference.moe.nvme_tier import ExpertPiece, NvmeExpertTier, check_pieces, locate_pieces
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a GPU for flags and pinned memory")
 
@@ -268,8 +268,8 @@ def test_a_noisy_oracle_skips_right_reads_and_adds_wrong_ones(ckpt, tmp_path):
 
 
 def _gpu_cache(tier: NvmeExpertTier):
-    from freetoken.layers.quantization.moe.base import BankSpec
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.layers.quantization.moe.base import BankSpec
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     layout = {role: BankSpec(shape, dtype) for role, (shape, dtype) in LAYOUT.items()}
     cache = OffloadMoeCache(num_layers=L, num_experts=E, cache_size=E, device=torch.device("cuda", torch.cuda.current_device()),
@@ -464,7 +464,7 @@ def test_stage_depth_queues_several_layers_ahead(ckpt):
 def test_mirror_pieces_sends_a_fixed_share_of_experts_to_the_copy(tmp_path):
     import pytest
 
-    from freetoken.moe.nvme_tier import PieceSources, mirror_pieces
+    from kernel_inference.moe.nvme_tier import PieceSources, mirror_pieces
 
     a, b = tmp_path / "a", tmp_path / "b"
     a.mkdir(), b.mkdir()
@@ -515,7 +515,7 @@ def test_a_prefill_pass_evicts_the_layers_it_has_finished_first(ckpt, sweep):
 def test_a_striped_expert_reads_its_chunks_from_both_drives(ckpt, tmp_path_factory, fraction):
     from safetensors.torch import save_file
 
-    from freetoken.moe.nvme_tier import stripe_pieces
+    from kernel_inference.moe.nvme_tier import stripe_pieces
 
     # the "mirror" holds every expert tensor inverted, so each byte shows which drive it came from
     twin = tmp_path_factory.mktemp("twin")

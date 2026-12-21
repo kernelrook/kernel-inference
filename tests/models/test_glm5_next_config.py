@@ -9,14 +9,14 @@ from __future__ import annotations
 
 import pytest
 
-from freetoken.attention.base import AttnType
-from freetoken.models.config import (
+from kernel_inference.attention.base import AttnType
+from kernel_inference.models.config import (
     FullAttentionGroupConfig,
     LinearGatedDeltaGroupConfig,
 )
-from freetoken.models.glm5_next.args import load_args
-from freetoken.models.glm5_next.config import parse_config
-from freetoken.utils.hf import RawConfigShim
+from kernel_inference.models.glm5_next.args import load_args
+from kernel_inference.models.glm5_next.config import parse_config
+from kernel_inference.utils.hf import RawConfigShim
 
 _NUM_LAYERS = 45
 _DSA_IDS = tuple(range(3, _NUM_LAYERS, 4))  # 3, 7, ..., 43
@@ -245,10 +245,10 @@ def test_args_alias_folding_and_nope():
 
 
 def test_registry_resolves_glm5_next():
-    from freetoken.models.register import get_model_spec
+    from kernel_inference.models.register import get_model_spec
 
     spec = get_model_spec("Glm5NextForConditionalGeneration")
-    assert spec.module == "freetoken.models.glm5_next"
+    assert spec.module == "kernel_inference.models.glm5_next"
     assert spec.model_cls == "Glm5NextForConditionalGeneration"
     assert get_model_spec("Glm5NextForCausalLM").module == spec.module
 
@@ -314,7 +314,7 @@ def test_expert_source_spec_selection():
     """quant_method picks the bank source spec: compressed-tensors maps
     weight_packed/weight_global_scale onto the canonical kinds with a reciprocal
     global; modelopt stays identity."""
-    from freetoken.models.glm5_next.weight import (
+    from kernel_inference.models.glm5_next.weight import (
         _NVFP4_CT_SOURCE_SPEC,
         _NVFP4_SOURCE_SPEC,
     )
@@ -337,8 +337,8 @@ def test_expert_source_spec_selection():
 
 def test_ingest_global_reciprocal():
     import torch
-    from freetoken.models.glm5_next.weight import _NVFP4_CT_SOURCE_SPEC, _NVFP4_SOURCE_SPEC
-    from freetoken.models.nvfp4_banks import _ingest_global
+    from kernel_inference.models.glm5_next.weight import _NVFP4_CT_SOURCE_SPEC, _NVFP4_SOURCE_SPEC
+    from kernel_inference.models.nvfp4_banks import _ingest_global
 
     g = torch.tensor(4.0)
     assert _ingest_global(_NVFP4_CT_SOURCE_SPEC, g).item() == 0.25

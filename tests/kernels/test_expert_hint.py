@@ -7,7 +7,7 @@ import math
 import pytest
 import torch
 
-from freetoken.kernel.triton.expert_hint import NUM_WEIGHTS, RATES, TOP_N, ExpertHints
+from kernel_inference.kernel.triton.expert_hint import NUM_WEIGHTS, RATES, TOP_N, ExpertHints
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a GPU")
 
@@ -74,7 +74,7 @@ def test_hints_follow_the_reference_over_decode_and_prefill_steps():
 
 
 def test_prefetch_selection_follows_the_reference():
-    from freetoken.kernel.triton.expert_hint import PREFETCH_FEATURES, PREFETCH_PER_ROW, PREFETCH_TOP
+    from kernel_inference.kernel.triton.expert_hint import PREFETCH_FEATURES, PREFETCH_PER_ROW, PREFETCH_TOP
 
     device = torch.device("cuda")
     g = torch.Generator().manual_seed(1)
@@ -111,7 +111,7 @@ def test_prefetch_selection_follows_the_reference():
 def test_a_prefill_piece_sums_its_rows_in_parallel_like_one_program():
     """Long calls split the rows into blocks; the features match the one-program kernel to fp32 rounding and the
     eviction order they give is the same."""
-    import freetoken.kernel.triton.expert_hint as eh
+    import kernel_inference.kernel.triton.expert_hint as eh
 
     torch.manual_seed(0)
     E, L = 384, 4

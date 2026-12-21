@@ -12,9 +12,9 @@ import pytest
 import yaml
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from freetoken import launch
-from freetoken.server.api_server import install_api_key, install_cors
-from freetoken.server.args import parse_args
+from kernel_inference import launch
+from kernel_inference.server.api_server import install_api_key, install_cors
+from kernel_inference.server.args import parse_args
 
 KEY = "sk-test"
 ORIGIN = "http://localhost:1420"
@@ -31,7 +31,7 @@ def _client(api_key: str | None) -> TestClient:
 
 def _parse(*argv: str):
     hf = SimpleNamespace(to_dict=lambda: {"architectures": ["Qwen3ForCausalLM"], "torch_dtype": "bfloat16"})
-    with patch("freetoken.utils.cached_load_hf_config", lambda _path: hf):
+    with patch("kernel_inference.utils.cached_load_hf_config", lambda _path: hf):
         return parse_args(["--model", "/models/anon", *argv])[0]
 
 

@@ -7,8 +7,8 @@ import torch
 
 import os
 
-from freetoken.engine.cache_budget import expert_bytes_per_slot, plan_cache_budget, resolve_moe_cache_auto
-from freetoken.engine.engine import _pin_budget_bytes
+from kernel_inference.engine.cache_budget import expert_bytes_per_slot, plan_cache_budget, resolve_moe_cache_auto
+from kernel_inference.engine.engine import _pin_budget_bytes
 
 
 def test_moe_priority_fills_experts_up_to_total():
@@ -161,7 +161,7 @@ def _dsv4_adjust_cfg(**over):
 def test_adjust_config_allows_auto_for_dsv4():
     # DSV4 now supports --moe-cache-auto via the affine KV cost bridge (dsv4_auto_cost_model);
     # _adjust_config must NOT reject it.
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     cfg = _dsv4_adjust_cfg()
     _adjust_config(cfg)  # must not raise
@@ -172,7 +172,7 @@ def test_adjust_config_allows_auto_for_dsv4():
 
 def test_adjust_config_resolves_num_tokens_for_dsv4():
     # --num-tokens resolves AFTER every page_size override, so DSV4's P=128 page divides it.
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     cfg = _dsv4_adjust_cfg(num_token_override=131072)
     _adjust_config(cfg)
@@ -181,7 +181,7 @@ def test_adjust_config_resolves_num_tokens_for_dsv4():
 
 
 def test_adjust_config_rejects_num_tokens_not_multiple_of_page():
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     cfg = _dsv4_adjust_cfg(num_token_override=131000)  # not a multiple of 128
     with pytest.raises(ValueError, match="not a multiple"):
@@ -189,7 +189,7 @@ def test_adjust_config_rejects_num_tokens_not_multiple_of_page():
 
 
 def test_adjust_config_rejects_num_tokens_with_num_pages():
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     cfg = _dsv4_adjust_cfg(num_token_override=131072, num_page_override=1024)
     with pytest.raises(ValueError, match="mutually exclusive"):
@@ -200,7 +200,7 @@ def test_adjust_config_resolves_num_tokens_generic():
     # Generic model keeps its page_size (1 here): tokens map 1:1 onto pages.
     from types import SimpleNamespace
 
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     model_config = SimpleNamespace(
         single_stream_only=False, is_moe=False, expert_quant="none",
@@ -233,9 +233,9 @@ def test_adjust_config_resolves_num_tokens_generic():
 def test_mha_kv_cost_simple_full_attention():
     import torch
 
-    from freetoken.kvcache.mha_pool import MHAKVCache
-    from freetoken.models.config import KVCacheGroupSpec
-    from freetoken.utils import div_even
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.models.config import KVCacheGroupSpec
+    from kernel_inference.utils import div_even
 
     class StubModelConfig:
         has_swa_attention = False
@@ -269,8 +269,8 @@ def test_mha_kv_cost_simple_full_attention():
 def test_engine_resolve_auto_moe_cache_size_maps_kwargs():
     import torch
 
-    from freetoken.engine.engine import Engine
-    from freetoken.models.config import KVCacheGroupSpec
+    from kernel_inference.engine.engine import Engine
+    from kernel_inference.models.config import KVCacheGroupSpec
 
     class StubModelConfig:
         has_swa_attention = False
@@ -307,7 +307,7 @@ def test_engine_resolve_auto_moe_cache_size_maps_kwargs():
             "down": [torch.zeros(4, 8, 16, dtype=torch.float16)] * 2,     # row = 8*16*2 = 256
         }
 
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     engine = Engine.__new__(Engine)  # bypass __init__/GPU
     engine._baseline_free = 10_000_000
@@ -317,8 +317,8 @@ def test_engine_resolve_auto_moe_cache_size_maps_kwargs():
     size, pages, overlap = engine._resolve_auto_moe_cache_size(StubConfig(), StubBanks())
 
     # cross-check against the same pure functions, proving the kwarg mapping is faithful
-    from freetoken.engine.cache_budget import expert_bytes_per_slot, resolve_moe_cache_auto
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.engine.cache_budget import expert_bytes_per_slot, resolve_moe_cache_auto
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     cache_per_page, fixed, _, _ = MHAKVCache.kv_cost(StubConfig())
     expected = resolve_moe_cache_auto(
@@ -347,8 +347,8 @@ def test_engine_resolve_auto_moe_cache_size_maps_kwargs():
 def _offload_engine_config(**overrides):
     """A frozen EngineConfig for a quantized-experts MoE checkpoint in the bare-invocation state
     (moe_strategy="auto") unless overridden — the shared fixture for the _adjust_config tests."""
-    from freetoken.distributed import DistributedInfo
-    from freetoken.engine.config import EngineConfig
+    from kernel_inference.distributed import DistributedInfo
+    from kernel_inference.engine.config import EngineConfig
 
     config = EngineConfig(
         model_path="/tmp/freetoken-test-model",
@@ -375,13 +375,13 @@ def _offload_engine_config(**overrides):
 
 
 def test_guard_passes_when_size_covers_one_expert_per_layer():
-    from freetoken.engine.engine import _require_offload_cache_size
+    from kernel_inference.engine.engine import _require_offload_cache_size
 
     _require_offload_cache_size(cache_size=128, num_experts=128)  # no raise
 
 
 def test_guard_raises_actionable_error_when_too_small():
-    from freetoken.engine.engine import _require_offload_cache_size
+    from kernel_inference.engine.engine import _require_offload_cache_size
 
     with pytest.raises(ValueError) as exc:
         _require_offload_cache_size(cache_size=0, num_experts=128)
@@ -390,7 +390,7 @@ def test_guard_raises_actionable_error_when_too_small():
 
 
 def test_adjust_config_defaults_moe_cache_auto_for_auto_resolved_offload_backend(monkeypatch):
-    """Bare `ft serve <FTW MoE checkpoint>`: no --moe-backend, no --moe-cache-* flags at all.
+    """Bare `ki serve <FTW MoE checkpoint>`: no --moe-backend, no --moe-cache-* flags at all.
 
     args.py's parse-time default only fires when the backend is *already*
     offload-family at parse time -- but a bare invocation leaves moe_strategy="auto" at parse
@@ -400,9 +400,9 @@ def test_adjust_config_defaults_moe_cache_auto_for_auto_resolved_offload_backend
     moe_cache_auto=True, so _init_offload_moe_cache's _require_offload_cache_size guard is never
     reached with moe_cache_size still 0.
     """
-    import freetoken.engine.engine as engine_module
-    from freetoken.engine.engine import _adjust_config
-    from freetoken.moe import is_offload_moe_strategy
+    import kernel_inference.engine.engine as engine_module
+    from kernel_inference.engine.engine import _adjust_config
+    from kernel_inference.moe import is_offload_moe_strategy
 
     # a unified-memory host (GB10) resolves auto to fused instead
     monkeypatch.setattr(engine_module, "_is_unified_memory_gpu", lambda index=None: False)
@@ -418,7 +418,7 @@ def test_adjust_config_defaults_moe_cache_auto_for_auto_resolved_offload_backend
 def test_page_table_width_covers_whole_trailing_pages():
     # _write_page_table writes WHOLE trailing pages, so the width must reach the last
     # page's end, not just the next multiple of 32 (DSV4's P=128 exposed the gap).
-    from freetoken.engine.engine import _page_table_width
+    from kernel_inference.engine.engine import _page_table_width
 
     assert _page_table_width(4001, 128) == 4096   # align32 alone gave 4032 -> OOB
     assert _page_table_width(4096, 128) == 4096   # page-aligned length unchanged
@@ -434,7 +434,7 @@ def test_page_table_width_covers_whole_trailing_pages():
 def _generic_rotary_cfg(max_position, override, scaling=None):
     from types import SimpleNamespace
 
-    from freetoken.models.config import RotaryConfig
+    from kernel_inference.models.config import RotaryConfig
 
     model_config = SimpleNamespace(
         single_stream_only=False, is_moe=False, expert_quant="none",
@@ -469,14 +469,14 @@ def _generic_rotary_cfg(max_position, override, scaling=None):
 
 
 def test_adjust_config_rejects_override_past_rope_table():
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     with pytest.raises(ValueError, match="rope table"):
         _adjust_config(_generic_rotary_cfg(max_position=1024, override=2048))
 
 
 def test_adjust_config_allows_override_at_rope_table_boundary():
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _adjust_config(_generic_rotary_cfg(max_position=1024, override=1024))  # must not raise
 
@@ -487,7 +487,7 @@ YARN_4X = {"rope_type": "yarn", "factor": 4.0, "original_max_position_embeddings
 def test_adjust_config_allows_override_to_the_yarn_extended_table():
     # A YaRN override that leaves max_position_embeddings at the trained length (Qwen3.8's 1M
     # recipe) serves original * factor positions; the gate must follow the table, not the config.
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _adjust_config(_generic_rotary_cfg(max_position=1024, override=4096, scaling=YARN_4X))
     with pytest.raises(ValueError, match=r"rope table \(4096 positions\)"):
@@ -499,7 +499,7 @@ def test_adjust_config_rope_gate_exempts_dsv4():
     # so the generic gate must not fire even when the override dwarfs max_position.
     from types import SimpleNamespace
 
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     cfg = _dsv4_adjust_cfg(max_seq_len_override=10_000_000)
     cfg.model_config.rotary_config = SimpleNamespace(max_position=1024)
@@ -526,7 +526,7 @@ def test_uncapped_platform_stays_uncapped(monkeypatch):
 def test_moe_slot_pool_split(tmp_path):
     import json
 
-    from freetoken.moe.pool_policy import group_layers, load_profile, make_pools, split_slots
+    from kernel_inference.moe.pool_policy import group_layers, load_profile, make_pools, split_slots
 
     pools = make_pools(group_layers("per-layer", [0] * 4, [1] * 4), num_experts=16, min_num_slots=8, slot_limit=None)
     assert split_slots(41, pools) == [11, 10, 10, 10]
@@ -552,11 +552,11 @@ def test_moe_slot_pool_split(tmp_path):
 def test_moe_pool_flags_and_decode_batch_clamp():
     from unittest.mock import patch
 
-    from freetoken.engine.engine import _clamp_decode_batch_to_pools
-    from freetoken.server.args import parse_args
+    from kernel_inference.engine.engine import _clamp_decode_batch_to_pools
+    from kernel_inference.server.args import parse_args
 
     hf = SimpleNamespace(to_dict=lambda: {"architectures": ["Qwen3MoeForCausalLM"], "torch_dtype": "bfloat16"})
-    with patch("freetoken.utils.cached_load_hf_config", lambda _path: hf):
+    with patch("kernel_inference.utils.cached_load_hf_config", lambda _path: hf):
         args, _ = parse_args([
             "--model", "/models/anon", "--moe-cache-mem", "1.5GiB",
             "--moe-cache-scope", "per-layer", "--moe-cache-split", "profile:/p.json",

@@ -12,16 +12,16 @@ import torch
 
 
 def _patch_tp(monkeypatch) -> None:
-    from freetoken.distributed.info import DistributedInfo
+    from kernel_inference.distributed.info import DistributedInfo
 
     monkeypatch.setattr(
-        "freetoken.kvcache.hybrid_swa_pool.get_tp_info",
+        "kernel_inference.kvcache.hybrid_swa_pool.get_tp_info",
         lambda: DistributedInfo(rank=0, size=1),
     )
 
 
 def _specs():
-    from freetoken.models.config import KVCacheGroupSpec
+    from kernel_inference.models.config import KVCacheGroupSpec
 
     return (
         KVCacheGroupSpec(name="full", layer_ids=(1,), num_kv_heads=1, head_dim=8, sliding_window=None),
@@ -30,7 +30,7 @@ def _specs():
 
 
 def _paged_pool(num_full=16, num_swa=8):
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
 
     return HybridSWAKVCache(
         groups=_specs(),

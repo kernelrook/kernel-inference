@@ -17,19 +17,19 @@ import pytest
 import safetensors
 import torch
 
-from freetoken.distributed import set_tp_info, try_get_tp_info
-from freetoken.kernel.aot_models import expert_bank_row_bytes
-from freetoken.models.nvfp4_banks import iter_nvfp4_expert_pieces
-from freetoken.models.qwen4_exp.config import parse_config
-from freetoken.models.qwen4_exp.weight import (
+from kernel_inference.distributed import set_tp_info, try_get_tp_info
+from kernel_inference.kernel.aot_models import expert_bank_row_bytes
+from kernel_inference.models.nvfp4_banks import iter_nvfp4_expert_pieces
+from kernel_inference.models.qwen4_exp.config import parse_config
+from kernel_inference.models.qwen4_exp.weight import (
     _ZERO_CENTERED_NORM_SUFFIXES,
     iter_weights,
     load_ple_table,
     nvfp4_expert_spec,
 )
-from freetoken.moe.expert_banks import build_expert_banks
-from freetoken.moe.host_banks import HostResidency
-from freetoken.utils import cached_load_hf_config
+from kernel_inference.moe.expert_banks import build_expert_banks
+from kernel_inference.moe.host_banks import HostResidency
+from kernel_inference.utils import cached_load_hf_config
 
 from .common import install_quant_config, meta_state_dict
 
@@ -286,8 +286,8 @@ def layer0_expert_banks():
 
 def _triton_layer():
     """An offload NVFP4 layer bound to the Triton kernel, whose banks are the native rows."""
-    from freetoken.layers.moe import OffloadMoELayer
-    from freetoken.layers.quantization import QuantBackend, QuantConfig, set_quant_backend
+    from kernel_inference.layers.moe import OffloadMoELayer
+    from kernel_inference.layers.quantization import QuantBackend, QuantConfig, set_quant_backend
 
     if try_get_tp_info() is None:
         set_tp_info(0, 1)

@@ -3,8 +3,8 @@ from contextlib import contextmanager
 import pytest
 import torch
 
-from freetoken.distributed import set_tp_info, try_get_tp_info
-from freetoken.layers.quantization import QuantKind
+from kernel_inference.distributed import set_tp_info, try_get_tp_info
+from kernel_inference.layers.quantization import QuantKind
 
 
 def _init_tp():
@@ -14,8 +14,8 @@ def _init_tp():
 
 def _bf16_offload_layer(layer_id: int, num_experts: int, top_k: int, hidden_size: int, intermediate_size: int):
     """A bf16 offload layer on the fused kernel."""
-    from freetoken.layers.moe import OffloadMoELayer
-    from freetoken.layers.quantization import NoQuantConfig
+    from kernel_inference.layers.moe import OffloadMoELayer
+    from kernel_inference.layers.quantization import NoQuantConfig
 
     return OffloadMoELayer(
         layer_id, num_experts, top_k, hidden_size, intermediate_size,
@@ -24,7 +24,7 @@ def _bf16_offload_layer(layer_id: int, num_experts: int, top_k: int, hidden_size
 
 
 def _make_layer_and_cache():
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     _init_tp()
     layer = _bf16_offload_layer(0, 4, 2, 8, 16)
@@ -41,9 +41,9 @@ def _make_layer_and_cache():
 
 def test_dummy_expert_banks_follow_the_kernel_layout(monkeypatch):
 
-    from freetoken.kernel import backend
-    from freetoken.layers.quantization import QuantBackend, QuantConfig, set_quant_backend
-    from freetoken.moe.expert_banks import build_expert_banks
+    from kernel_inference.kernel import backend
+    from kernel_inference.layers.quantization import QuantBackend, QuantConfig, set_quant_backend
+    from kernel_inference.moe.expert_banks import build_expert_banks
 
     _init_tp()
     L, E, H, I = 3, 4, 64, 32
@@ -54,7 +54,7 @@ def test_dummy_expert_banks_follow_the_kernel_layout(monkeypatch):
     def _bound(quant):
         layer = _bf16_offload_layer(0, E, 2, H, I) if quant is None else None
         if layer is None:
-            from freetoken.layers.moe import OffloadMoELayer
+            from kernel_inference.layers.moe import OffloadMoELayer
 
             layer = OffloadMoELayer(0, E, 2, H, I, quant_config=quant, prefix="model.layers.0.mlp.experts")
         return layer
@@ -85,7 +85,7 @@ def test_offload_moe_layer_prefill_forward_uses_single_layer_cache_view(monkeypa
     calls = {}
 
     monkeypatch.setattr(
-        "freetoken.layers.moe.fused_topk",
+        "kernel_inference.layers.moe.fused_topk",
         lambda *, hidden_states, gating_output, topk, renormalize: (topk_weights, topk_ids),
     )
     monkeypatch.setattr(cache, "materialize_layer", lambda layer_id: calls.setdefault("layer_id", layer_id))
@@ -108,7 +108,7 @@ def test_offload_moe_layer_prefill_forward_uses_single_layer_cache_view(monkeypa
         calls["topk_ids"] = got_topk_ids.clone()
         return hidden_states
 
-    monkeypatch.setattr("freetoken.moe.fused.fused_experts_impl", fake_fused)
+    monkeypatch.setattr("kernel_inference.moe.fused.fused_experts_impl", fake_fused)
 
     out = layer.prefill_forward(hidden_states, router_logits)
 
@@ -126,7 +126,7 @@ def test_offload_moe_layer_prefill_forward_uses_single_layer_cache_view(monkeypa
 
 
 def test_offload_moe_layer_prefill_overlap_prefetches_layers_into_two_buffers(monkeypatch):
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     _init_tp()
     num_layers = 3
@@ -156,7 +156,7 @@ def test_offload_moe_layer_prefill_overlap_prefetches_layers_into_two_buffers(mo
     fused_calls = []
 
     monkeypatch.setattr(
-        "freetoken.layers.moe.fused_topk",
+        "kernel_inference.layers.moe.fused_topk",
         lambda *, hidden_states, gating_output, topk, renormalize: (
             topk_weights,
             topk_ids.clone(),
@@ -166,7 +166,7 @@ def test_offload_moe_layer_prefill_overlap_prefetches_layers_into_two_buffers(mo
     def unexpected_fast_index_copy(*args, **kwargs):
         raise AssertionError("prefill overlap should use direct async copy")
 
-    monkeypatch.setattr("freetoken.kernel.fast_index_copy_jit", unexpected_fast_index_copy)
+    monkeypatch.setattr("kernel_inference.kernel.fast_index_copy_jit", unexpected_fast_index_copy)
 
     def fake_fused(
         hidden_states,
@@ -192,7 +192,7 @@ def test_offload_moe_layer_prefill_overlap_prefetches_layers_into_two_buffers(mo
         )
         return hidden_states + layer_id
 
-    monkeypatch.setattr("freetoken.moe.fused.fused_experts_impl", fake_fused)
+    monkeypatch.setattr("kernel_inference.moe.fused.fused_experts_impl", fake_fused)
 
     out = hidden_states
     for layer in layers:
@@ -215,7 +215,7 @@ def test_offload_moe_layer_prefill_overlap_prefetches_layers_into_two_buffers(mo
 
 
 def test_offload_moe_cache_prefill_overlap_requires_two_layer_slots():
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     with pytest.raises(AssertionError):
         OffloadMoeCache(
@@ -228,7 +228,7 @@ def test_offload_moe_cache_prefill_overlap_requires_two_layer_slots():
 
 
 def test_offload_moe_cache_marlin_rejects_slot_count_beyond_kernel_limit():
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     with pytest.raises(ValueError, match="992"):
         OffloadMoeCache(
@@ -241,7 +241,7 @@ def test_offload_moe_cache_marlin_rejects_slot_count_beyond_kernel_limit():
 
 
 def test_prefill_overlap_prefetch_invalidates_borrowed_unified_cache_slots():
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     num_layers = 3
     num_experts = 4
@@ -278,7 +278,7 @@ def test_prefill_overlap_prefetch_invalidates_borrowed_unified_cache_slots():
 
 
 def test_prefill_overlap_waits_for_previous_prefill_release_after_begin(monkeypatch):
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     num_layers = 2
     num_experts = 4
@@ -339,7 +339,7 @@ def test_offload_moe_layer_decode_forward_uses_remapped_slot_ids(monkeypatch):
     calls = {}
 
     monkeypatch.setattr(
-        "freetoken.layers.moe.fused_topk",
+        "kernel_inference.layers.moe.fused_topk",
         lambda *, hidden_states, gating_output, topk, renormalize: (topk_weights, topk_ids),
     )
 
@@ -368,7 +368,7 @@ def test_offload_moe_layer_decode_forward_uses_remapped_slot_ids(monkeypatch):
         calls["topk_ids"] = got_topk_ids.clone()
         return hidden_states
 
-    monkeypatch.setattr("freetoken.moe.fused.fused_experts_decode_impl", fake_fused_decode)
+    monkeypatch.setattr("kernel_inference.moe.fused.fused_experts_decode_impl", fake_fused_decode)
 
     out = layer.decode_forward(hidden_states, router_logits)
 
@@ -386,7 +386,7 @@ def test_offload_moe_layer_decode_forward_uses_remapped_slot_ids(monkeypatch):
 
 def test_lru_gpu_cache_assigns_unique_slots_for_large_miss_batch():
     import pytest
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     if not torch.cuda.is_available():
         pytest.skip("CUDA is required for the GPU offload cache kernel")
@@ -415,10 +415,10 @@ def test_lru_gpu_cache_assigns_unique_slots_for_large_miss_batch():
 def test_adjust_config_converts_moe_cache_rate_to_cache_size(monkeypatch):
     from types import SimpleNamespace
 
-    from freetoken.distributed import DistributedInfo
-    from freetoken.engine.config import EngineConfig
-    import freetoken.engine.engine as engine_module
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.distributed import DistributedInfo
+    from kernel_inference.engine.config import EngineConfig
+    import kernel_inference.engine.engine as engine_module
+    from kernel_inference.engine.engine import _adjust_config
 
     # This test exercises the discrete-GPU offload path regardless of the host
     # running the suite (GB10 reports cudaDevAttrIntegrated=1).
@@ -448,7 +448,7 @@ def test_adjust_config_converts_moe_cache_rate_to_cache_size(monkeypatch):
 
     _adjust_config(config)
 
-    from freetoken.moe import is_offload_moe_strategy
+    from kernel_inference.moe import is_offload_moe_strategy
 
     assert config.moe_cache_size == 24
     # Family, not member: which offload-family backend auto picks is not this test's claim.
@@ -456,9 +456,9 @@ def test_adjust_config_converts_moe_cache_rate_to_cache_size(monkeypatch):
 
 
 def test_graph_capture_reuses_warm_offload_cache_before_capture(monkeypatch):
-    import freetoken.core as core
-    from freetoken.core import Context, Req, get_global_ctx
-    from freetoken.engine.graph import GraphRunner
+    import kernel_inference.core as core
+    from kernel_inference.core import Context, Req, get_global_ctx
+    from kernel_inference.engine.graph import GraphRunner
 
     events = []
     _init_tp()
@@ -496,8 +496,8 @@ def test_graph_capture_reuses_warm_offload_cache_before_capture(monkeypatch):
     monkeypatch.setattr("torch.cuda.synchronize", lambda device=None: None)
     monkeypatch.setattr("torch.cuda.empty_cache", lambda: None)
     monkeypatch.setattr("torch.cuda.reset_peak_memory_stats", lambda device=None: None)
-    monkeypatch.setattr("freetoken.engine.graph.get_free_memory", lambda device: 1024)
-    monkeypatch.setattr("freetoken.engine.graph._upload_graph", lambda graph, stream: None)
+    monkeypatch.setattr("kernel_inference.engine.graph.get_free_memory", lambda device: 1024)
+    monkeypatch.setattr("kernel_inference.engine.graph._upload_graph", lambda graph, stream: None)
 
     dummy_req = Req(
         input_ids=torch.tensor([0], dtype=torch.int32),
@@ -538,7 +538,7 @@ def test_nvfp4_materialize_keeps_bookkeeping_consistent_across_requests():
     decode "hits" a stale slot_for_id entry and silently reads another expert's
     weights. materialize_layer must keep bookkeeping == slot contents."""
     import pytest
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     if not torch.cuda.is_available():
         pytest.skip("CUDA is required for the GPU offload cache kernel")
@@ -615,7 +615,7 @@ def test_nvfp4_materialize_keeps_bookkeeping_consistent_across_requests():
 
 
 def test_offload_cache_rebuild_resizes_and_preserves_sources():
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     _init_tp()
     cache = OffloadMoeCache(num_layers=1, num_experts=4, cache_size=6, device=torch.device("cpu"))
@@ -641,7 +641,7 @@ def test_offload_cache_rebuild_resizes_and_preserves_sources():
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 def test_slot_pools_of_two_bank_layouts_keep_their_rows_through_prefill():
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     _init_tp()
     torch.manual_seed(0)
@@ -709,8 +709,8 @@ def test_slot_pools_of_two_bank_layouts_keep_their_rows_through_prefill():
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 def test_slot_pools_split_layers_of_one_bank_layout_by_quant_tag():
-    from freetoken.moe.offload_cache import OffloadMoeCache, bank_layouts
-    from freetoken.moe.pool_policy import group_layers
+    from kernel_inference.moe.offload_cache import OffloadMoeCache, bank_layouts
+    from kernel_inference.moe.pool_policy import group_layers
 
     _init_tp()
     L, E = 4, 8
@@ -749,9 +749,9 @@ def test_slot_pools_split_layers_of_one_bank_layout_by_quant_tag():
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 @pytest.mark.parametrize("wide", [(), (1, 3)], ids=["cpu-mode", "two-layouts"])
 def test_slot_pools_and_staging_buffers_end_in_zero_mmq_tails(wide):
-    from freetoken.layers.quantization.ggml_types import mmq_tail_bytes, row_bytes
-    from freetoken.moe.offload_cache import OffloadMoeCache
-    from freetoken.third_party.gguf import GGMLQuantizationType
+    from kernel_inference.layers.quantization.ggml_types import mmq_tail_bytes, row_bytes
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.third_party.gguf import GGMLQuantizationType
 
     _init_tp()
     torch.manual_seed(0)
@@ -798,7 +798,7 @@ def test_slot_pools_and_staging_buffers_end_in_zero_mmq_tails(wide):
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 def test_offload_cache_rebuild_frees_the_old_slots_first():
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     _init_tp()
     cache = OffloadMoeCache(
@@ -818,7 +818,7 @@ def test_offload_cache_rebuild_frees_the_old_slots_first():
 
 
 def test_offload_cache_rebuild_disables_prefill_overlap_when_too_small():
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     _init_tp()
     cache = OffloadMoeCache(
@@ -836,7 +836,7 @@ def test_offload_cache_rebuild_disables_prefill_overlap_when_too_small():
 
 
 def test_offload_cache_rebuild_keeps_overlap_at_boundary():
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     _init_tp()
     cache = OffloadMoeCache(
@@ -852,7 +852,7 @@ def test_offload_cache_rebuild_keeps_overlap_at_boundary():
 def test_offload_cache_validate_rebuild_enforces_marlin_cap_and_floor():
     # The constructor caps nvfp4_marlin slots at 992; a runtime rebuild must enforce the
     # same upper cap (and the num_experts floor), else marlin decode kernels later break.
-    from freetoken.moe.offload_cache import MARLIN_MAX_CACHE_SIZE, OffloadMoeCache
+    from kernel_inference.moe.offload_cache import MARLIN_MAX_CACHE_SIZE, OffloadMoeCache
 
     _init_tp()
     marlin = OffloadMoeCache(
@@ -871,7 +871,7 @@ def test_offload_cache_validate_rebuild_enforces_marlin_cap_and_floor():
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 @pytest.mark.parametrize("target", ["gpu", "hybrid"])
 def test_slot_pools_keep_each_layer_in_its_own_slots(target):
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     _init_tp()
     torch.manual_seed(0)
@@ -968,8 +968,8 @@ def _hybrid_ensure_reference(st, layer, ids, weights, num_experts, pool, frac, m
 @pytest.mark.parametrize("clamp", [False, True])
 @pytest.mark.parametrize("layout", ["global", "global-tiled", "per-layer"])
 def test_hybrid_ensure_matches_lru_reference(monkeypatch, layout, clamp, mode):
-    from freetoken.moe import offload_kernels
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe import offload_kernels
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     _init_tp()
     monkeypatch.setattr(offload_kernels, "_HYBRID_FETCH_ROUND", offload_kernels._HYBRID_FETCH_ROUNDING[mode])
@@ -1014,8 +1014,8 @@ def test_hybrid_ensure_matches_lru_reference(monkeypatch, layout, clamp, mode):
 
 def _make_split_cache(num_layers=2, locked=(1,), prefill_overlap=False, device="cpu"):
     """A [gate_up, down] bf16 cache with the given layers LOCKED (rest pinned)."""
-    from freetoken.moe.host_banks import HostResidency
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.host_banks import HostResidency
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     _init_tp()
     dev = torch.device(device)
@@ -1046,8 +1046,8 @@ def _make_split_cache(num_layers=2, locked=(1,), prefill_overlap=False, device="
 
 def test_set_bank_sources_locked_layer_requires_cpu_layer_ids():
     # a layer without a device address can only decode on the CPU executor; labeling it LOCKED outside cpu_layer_ids is a wiring bug and must fail loudly
-    from freetoken.moe.host_banks import HostResidency
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.host_banks import HostResidency
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     _init_tp()
     cache = OffloadMoeCache(
@@ -1066,8 +1066,8 @@ def test_set_bank_sources_locked_layer_requires_cpu_layer_ids():
 
 def test_set_bank_sources_locked_layer_rejects_prefill_overlap():
     # prefill overlap DMAs from registered banks; a LOCKED layer cannot feed it
-    from freetoken.moe.host_banks import HostResidency
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.host_banks import HostResidency
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     _init_tp()
     cache = OffloadMoeCache(
@@ -1129,7 +1129,7 @@ def test_locked_hybrid_layer_fetches_through_staging_in_a_graph(monkeypatch, mem
     # memops: the GPU waits on the doorbell with a stream memop, else the gather kernel spins on it
     from types import SimpleNamespace
 
-    from freetoken.moe.locked_fetch import LockedLayerFetch
+    from kernel_inference.moe.locked_fetch import LockedLayerFetch
 
     monkeypatch.setenv("FREETOKEN_LOCKED_FETCH_THREADS", "2")
     torch.manual_seed(0)
@@ -1192,8 +1192,8 @@ def test_locked_hybrid_layer_fetches_through_staging_in_a_graph(monkeypatch, mem
 
 def test_pin_probe_pins_middle_layers_until_refused(monkeypatch):
     # --moe-cpu-layers auto: deferred banks pin middle-out until the (simulated) quota refuses one; the rest lock, and the margin gives back the last pinned layer
-    import freetoken.kernel.pinned as pinned
-    import freetoken.moe.host_banks as hb
+    import kernel_inference.kernel.pinned as pinned
+    import kernel_inference.moe.host_banks as hb
 
     monkeypatch.setattr(pinned, "host_register", lambda addr, nbytes: None)
     monkeypatch.setattr(pinned, "host_unregister", lambda addr: None)
@@ -1220,7 +1220,7 @@ def test_pin_probe_pins_middle_layers_until_refused(monkeypatch):
 def test_requested_residency_routes_layer_settles(monkeypatch):
     # the ambient plan installed by load_expert_banks must route each layer's banks by label at both slow-path settle points (PinPipeline layer sink, list-valued pin_banks) and record that it was consulted
     # without a plan everything pins
-    import freetoken.moe.host_banks as hb
+    import kernel_inference.moe.host_banks as hb
 
     settled = []
     monkeypatch.setattr(hb.HostBank, "pin", lambda self: settled.append("pin"))
@@ -1256,8 +1256,8 @@ def test_requested_residency_routes_layer_settles(monkeypatch):
 
 def test_echo_residency_stamps_honored_requests_only():
     # load_expert_banks stamps the request onto the provider's ExpertBanks only when a settle point consulted the plan; an unconsulted plan keeps None (the engine's degrade signal)
-    from freetoken.moe.expert_banks import ExpertBanks, _echo_residency
-    from freetoken.moe.host_banks import HostResidency, _ResidencyPlan
+    from kernel_inference.moe.expert_banks import ExpertBanks, _echo_residency
+    from kernel_inference.moe.host_banks import HostResidency, _ResidencyPlan
 
     labels = [HostResidency.PINNED.value, HostResidency.LOCKED.value]
     banks = ExpertBanks("bf16", {"gate_up": [], "down": []})
@@ -1273,8 +1273,8 @@ def test_echo_residency_stamps_honored_requests_only():
 
 def test_lock_failure_downgrades_echoed_residency(monkeypatch):
     # a failed mlock leaves the bank pageable; the plan and the echoed labels must report that instead of the requested LOCKED
-    import freetoken.moe.host_banks as hb
-    from freetoken.moe.expert_banks import ExpertBanks, _echo_residency
+    import kernel_inference.moe.host_banks as hb
+    from kernel_inference.moe.expert_banks import ExpertBanks, _echo_residency
 
     def boom(addr, nbytes):
         raise OSError(12, "mlock denied")
@@ -1321,7 +1321,7 @@ def test_host_ram_fits_parallel_sizes_subdirectory_shards(tmp_path, monkeypatch)
     import io
     import json
 
-    from freetoken.moe.expert_banks import _host_ram_fits_parallel
+    from kernel_inference.moe.expert_banks import _host_ram_fits_parallel
 
     sub = tmp_path / "tensors"
     sub.mkdir()

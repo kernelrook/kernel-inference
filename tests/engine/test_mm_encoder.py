@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.engine.engine import Engine
-from freetoken.message.backend import MMItem
-from freetoken.mm.encoder_cache import EncoderCache
+from kernel_inference.engine.engine import Engine
+from kernel_inference.message.backend import MMItem
+from kernel_inference.mm.encoder_cache import EncoderCache
 
 H = 8
 

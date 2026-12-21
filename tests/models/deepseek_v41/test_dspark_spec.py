@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.core import Batch
+from kernel_inference.core import Batch
 
 from .common import DSPARK, requires_cuda, tiny_text_config, write_tiny_checkpoint
 from .test_reference_parity import _engram_table_for, _tokens
@@ -63,7 +63,7 @@ class Driver:
 @pytest.mark.parametrize("drafts", ["dspark", "oracle"])
 @pytest.mark.parametrize("graph", [False, True])
 def test_spec_decode_matches_plain_greedy(tmp_path, mode, drafts, graph):
-    from freetoken.models.deepseek_v41.dspark import DSparkHead, DSparkSpec
+    from kernel_inference.models.deepseek_v41.dspark import DSparkHead, DSparkSpec
 
     from .harness import TinyEngine
 
@@ -91,7 +91,7 @@ def test_spec_decode_matches_plain_greedy(tmp_path, mode, drafts, graph):
     stream = torch.cuda.Stream()  # the engine's own stream: graphs are never captured on the default one
     stream.wait_stream(torch.cuda.current_stream())
     if graph:  # the verify steps replay CUDA graphs captured on the dummy request, as the engine does at init
-        from freetoken.core import Req, SamplingParams
+        from kernel_inference.core import Req, SamplingParams
 
         dummy = Req(input_ids=torch.zeros(1, dtype=torch.int32), table_idx=eng.max_running_req, cached_len=0, output_len=1,
                     uid=-1, sampling_params=SamplingParams(), cache_handle=None)
@@ -133,7 +133,7 @@ def test_cost_gate_verifies_the_drafts_worth_their_time():
     """The step-cost fit recovers ``a + b n`` from the steps' wall times, and the gate verifies the leading drafts
     that maximise expected tokens net of time: here draft i is worth it while c_1 .. c_i > rate * b / (1 - rate * held)
     = 0.887."""
-    from freetoken.models.deepseek_v41.dspark import DSparkSpec, _StepCosts
+    from kernel_inference.models.deepseek_v41.dspark import DSparkSpec, _StepCosts
 
     costs = _StepCosts()
     for _ in range(4):

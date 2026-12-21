@@ -3,7 +3,7 @@ import torch
 
 def test_yarn_rope_scales_cos_sin_by_attention_factor():
     import math
-    from freetoken.layers.rotary import get_rope
+    from kernel_inference.layers.rotary import get_rope
 
     get_rope.cache_clear()
     head_dim = rotary_dim = 64
@@ -66,7 +66,7 @@ def test_yarn_rope_scales_cos_sin_by_attention_factor():
 
 
 def test_proportional_rope_zero_pads_non_rotated_pairs_and_is_cached():
-    from freetoken.layers.rotary import get_rope
+    from kernel_inference.layers.rotary import get_rope
 
     get_rope.cache_clear()
     rope_scaling = (("rope_type", "proportional"),)
@@ -101,7 +101,7 @@ def test_yarn_correction_range_matches_hf_where_the_clamp_and_gap_bind():
     longest-wavelength dims; flooring the gap at 1 flattens the ramp for a sub-1 gap."""
     from transformers.modeling_rope_utils import ROPE_INIT_FUNCTIONS
 
-    from freetoken.layers.rotary import _rope_frequencies
+    from kernel_inference.layers.rotary import _rope_frequencies
 
     class _Shim:  # duck-typed config for HF's real _compute_yarn_parameters
         def __init__(self, head_dim, max_position, rope_parameters):
@@ -142,7 +142,7 @@ def test_yarn_mscale_all_dim_zero_falls_back_like_hf():
     # == 1.0 and scaled attention by mscale alone (~7% off for DeepSeek-lineage configs).
     import math
 
-    from freetoken.layers.rotary import get_rope
+    from kernel_inference.layers.rotary import get_rope
 
     get_rope.cache_clear()
     factor = 16.0
@@ -171,7 +171,7 @@ def _yarn(factor: float, original: int) -> tuple:
 def test_yarn_table_covers_the_extended_context():
     # A checkpoint extended by overriding only its rope parameters (Qwen3.8's 1M recipe) keeps
     # max_position_embeddings at the trained length; YaRN serves original * factor positions.
-    from freetoken.layers.rotary import get_rope
+    from kernel_inference.layers.rotary import get_rope
 
     get_rope.cache_clear()
     rope = get_rope(head_dim=64, rotary_dim=64, max_position=64, base=10000.0, rope_scaling=_yarn(4.0, 64))
@@ -185,7 +185,7 @@ def test_yarn_table_covers_the_extended_context():
 def test_one_table_serves_every_rope_of_the_same_frequencies():
     # The QSA indexer ropes 128-wide heads with the attention's 64 rotary dims, and mrope reads
     # the same rows per axis: one table, not a second copy of a 1M-row fp32 tensor.
-    from freetoken.layers.rotary import MRotaryEmbedding, get_rope
+    from kernel_inference.layers.rotary import MRotaryEmbedding, get_rope
 
     get_rope.cache_clear()
     attention = get_rope(head_dim=256, rotary_dim=64, max_position=64, base=1e7, rope_scaling=_yarn(4.0, 64))

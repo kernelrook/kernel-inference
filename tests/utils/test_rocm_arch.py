@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import torch
 
-from freetoken.utils import arch
+from kernel_inference.utils import arch
 
 
 def _clear_arch_caches() -> None:
@@ -43,7 +43,7 @@ def test_rocm_arch_falls_back_to_cross_compile_env(monkeypatch):
 
 
 def test_hip_cflags_target_only_resolved_arch(monkeypatch):
-    from freetoken.kernel import utils
+    from kernel_inference.kernel import utils
 
     monkeypatch.setenv("FREETOKEN_ROCM_ARCH", "gfx1200;gfx1201")
     monkeypatch.setattr(arch, "get_rocm_gfx_arch", lambda: "gfx1201")
@@ -57,7 +57,7 @@ def test_hip_cflags_target_only_resolved_arch(monkeypatch):
 
 
 def test_rocm_loaders_pin_tvm_ffi_to_resolved_arch(monkeypatch):
-    from freetoken.kernel import utils
+    from kernel_inference.kernel import utils
 
     builds = []
 
@@ -96,7 +96,7 @@ def test_rocm_loaders_pin_tvm_ffi_to_resolved_arch(monkeypatch):
 def test_rocm_link_flags_support_versioned_modular_sdk(monkeypatch, tmp_path):
     import torch.utils.cpp_extension as cpp_extension
 
-    from freetoken.kernel import utils
+    from kernel_inference.kernel import utils
 
     sdk = tmp_path / "sdk"
     library_dir = sdk / "lib"

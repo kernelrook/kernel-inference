@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from freetoken.tokenizer.effort import (
+from kernel_inference.tokenizer.effort import (
     EFFORT_SCALE,
     EffortProfile,
     KNOWN_REASONING_EFFORTS,

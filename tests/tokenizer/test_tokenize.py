@@ -7,10 +7,10 @@ from copy import deepcopy
 import pytest
 import torch
 
-from freetoken.core import SamplingParams
-from freetoken.message import TokenizeMsg
-from freetoken.tokenizer.tokenize import TokenizeManager, _dsv4_arguments_str
-from freetoken.tokenizer.inline_system import InlineSystemError, normalize_inline_system, probe_inline_system
+from kernel_inference.core import SamplingParams
+from kernel_inference.message import TokenizeMsg
+from kernel_inference.tokenizer.tokenize import TokenizeManager, _dsv4_arguments_str
+from kernel_inference.tokenizer.inline_system import InlineSystemError, normalize_inline_system, probe_inline_system
 
 
 def test_fold_keeps_leading_system_and_appends_text_without_mutation():
@@ -173,7 +173,7 @@ def test_inline_probe_folds_when_user_insertion_cannot_be_measured():
 
 
 def test_inline_probe_cache_is_scoped_to_tools_and_render_kwargs(monkeypatch):
-    import freetoken.tokenizer.tokenize as module
+    import kernel_inference.tokenizer.tokenize as module
     calls = []
     monkeypatch.setattr(module, "probe_inline_system", lambda *_: (calls.append(1) or ("fold", "test")))
     manager = TokenizeManager(FakeTokenizer())
@@ -205,8 +205,8 @@ def test_inline_policy_is_opt_in_and_not_forwarded_to_templates():
 ])
 def test_native_model_inline_system_tool_history(variable, expected_mode):
     from transformers import AutoTokenizer
-    from freetoken.server.anthropic_api import convert_anthropic_to_genspec
-    from freetoken.server.anthropic_models import AnthropicMessagesRequest
+    from kernel_inference.server.anthropic_api import convert_anthropic_to_genspec
+    from kernel_inference.server.anthropic_models import AnthropicMessagesRequest
 
     path = os.environ.get(variable)
     if not path:
@@ -407,7 +407,7 @@ class FakeDsv4Tokenizer:
 
 def test_dsv41_encoder_gets_image_sources_before_and_after_fetch(tmp_path):
     import copy
-    from freetoken.mm.media import collect_image_refs
+    from kernel_inference.mm.media import collect_image_refs
     encoding_dir = tmp_path / "encoding"
     encoding_dir.mkdir()
     (encoding_dir / "encoding_dsv4.py").write_text('''
@@ -550,8 +550,8 @@ def test_dsv4_no_tools_retains_reminders_when_encoder_drops_developer_turns(tmp_
 @pytest.mark.parametrize("system", [None, "You are a coding assistant."])
 @pytest.mark.parametrize("change", ["update", "append"])
 def test_native_dsv4_reminder_update_preserves_token_prefix(native_dsv4_manager, system, change):
-    from freetoken.server.anthropic_api import convert_anthropic_to_genspec
-    from freetoken.server.anthropic_models import AnthropicMessagesRequest
+    from kernel_inference.server.anthropic_api import convert_anthropic_to_genspec
+    from kernel_inference.server.anthropic_models import AnthropicMessagesRequest
 
     data = {
         "model": "dsv4", "max_tokens": 64,
@@ -603,8 +603,8 @@ def test_native_dsv4_reminder_update_preserves_token_prefix(native_dsv4_manager,
 def test_native_dsv4_no_tools_keeps_earlier_reminder(
     native_dsv4_manager, disable_declared_tools, thinking_enabled
 ):
-    from freetoken.server.anthropic_api import convert_anthropic_to_genspec
-    from freetoken.server.anthropic_models import AnthropicMessagesRequest
+    from kernel_inference.server.anthropic_api import convert_anthropic_to_genspec
+    from kernel_inference.server.anthropic_models import AnthropicMessagesRequest
 
     data = {
         "model": "dsv4", "max_tokens": 64, "system": "Stable instructions.",

@@ -9,7 +9,7 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-from freetoken.models.muse_glimmer import MuseGlimmerVisionModel, VisionConfig
+from kernel_inference.models.muse_glimmer import MuseGlimmerVisionModel, VisionConfig
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
@@ -19,7 +19,7 @@ needs_checkpoint = pytest.mark.skipif(not os.path.exists(os.path.join(CHECKPOINT
 
 @pytest.fixture(autouse=True)
 def _single_rank():
-    from freetoken.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)
@@ -158,10 +158,10 @@ def test_tower_matches_the_reference_on_a_checkpoint():
     from safetensors import safe_open
     from transformers import AutoConfig, AutoImageProcessor
 
-    from freetoken.mm.config import MultimodalConfig
-    from freetoken.mm.processors.muse_glimmer import MuseGlimmerMMProcessor
-    from freetoken.models.muse_glimmer import parse_config
-    from freetoken.models.muse_glimmer.weight import _vision_name, _vision_tensors
+    from kernel_inference.mm.config import MultimodalConfig
+    from kernel_inference.mm.processors.muse_glimmer import MuseGlimmerMMProcessor
+    from kernel_inference.models.muse_glimmer import parse_config
+    from kernel_inference.models.muse_glimmer.weight import _vision_name, _vision_tensors
 
     torch.set_float32_matmul_precision("highest")
     hf_config = AutoConfig.from_pretrained(CHECKPOINT)

@@ -12,8 +12,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.attention import AttnType
-from freetoken.models.config import (
+from kernel_inference.attention import AttnType
+from kernel_inference.models.config import (
     DSV4AttentionGroupConfig,
     FullAttentionGroupConfig,
     KVCacheGroupSpec,
@@ -40,7 +40,7 @@ def _spec(name, attn_type, *, mla=False, sliding_window=None, index_head_dim=0, 
 
 
 def _model_config(kind):
-    from freetoken.models.config import RotaryConfig
+    from kernel_inference.models.config import RotaryConfig
 
     mc = SimpleNamespace(
         model_type=kind,
@@ -85,8 +85,8 @@ def _model_config(kind):
 
 
 def _config(kind, **overrides):
-    from freetoken.distributed import DistributedInfo
-    from freetoken.engine.config import EngineConfig
+    from kernel_inference.distributed import DistributedInfo
+    from kernel_inference.engine.config import EngineConfig
 
     config = EngineConfig(
         model_path="/tmp/freetoken-test-model",
@@ -99,7 +99,7 @@ def _config(kind, **overrides):
 
 
 def _patch_env(monkeypatch, *, major=9, flashinfer=True, sgl=True):
-    from freetoken.engine import engine
+    from kernel_inference.engine import engine
 
     monkeypatch.setattr(engine, "is_sm100_family", lambda: major == 10)
     monkeypatch.setattr(engine, "is_sm90_family", lambda: major == 9)
@@ -121,7 +121,7 @@ def _patch_env(monkeypatch, *, major=9, flashinfer=True, sgl=True):
     ],
 )
 def test_auto_resolves_per_type(monkeypatch, kind, expected):
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch)
     config = _config(kind, attention_backend="auto")
@@ -132,7 +132,7 @@ def test_auto_resolves_per_type(monkeypatch, kind, expected):
 def test_auto_bsa_sets_block_page_size(monkeypatch):
     # m3_sparse declares page_sizes=(128,): one KV page == one sparse block, and
     # config-time resolution must coerce the page size to match.
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch)
     config = _config("bsa", attention_backend="auto")
@@ -143,7 +143,7 @@ def test_auto_bsa_sets_block_page_size(monkeypatch):
 def test_bsa_rejects_float32_dtype(monkeypatch):
     # --dtype float32 used to pass config validation and die on the pool's
     # itemsize==2 assert only after the model was resident.
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch)
     config = _config("bsa", attention_backend="auto")
@@ -155,7 +155,7 @@ def test_bsa_rejects_float32_dtype(monkeypatch):
 def test_auto_qsa_sets_page_size_64(monkeypatch):
     # qsa_sparse registers page_sizes=(64,) (a 4-token compress group must never straddle
     # a page); the generic backend page-size coercion takes the default 1 to 64.
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch)
     config = _config("qsa", attention_backend="auto")
@@ -167,7 +167,7 @@ def test_auto_qsa_sets_page_size_64(monkeypatch):
 def test_qsa_coerces_explicit_page_size(monkeypatch):
     # Same policy as m3_sparse (page_sizes=(128,)): an unsupported explicit value is
     # coerced to the backend's page size with a warning, not rejected.
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch)
     config = _config("qsa", attention_backend="auto", page_size=16)
@@ -176,7 +176,7 @@ def test_qsa_coerces_explicit_page_size(monkeypatch):
 
 
 def test_qsa_rejects_float32_dtype(monkeypatch):
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch)
     config = _config("qsa", attention_backend="auto")
@@ -186,7 +186,7 @@ def test_qsa_rejects_float32_dtype(monkeypatch):
 
 
 def test_auto_dsv4_sets_window_page_size(monkeypatch):
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch)
     config = _config("dsv4", attention_backend="auto")
@@ -231,7 +231,7 @@ def test_auto_dsv4_sets_window_page_size(monkeypatch):
     ],
 )
 def test_illegal_combinations_rejected_at_config_time(monkeypatch, kind, backend):
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch, major=10)  # every package/arch gate satisfied
     config = _config(kind, attention_backend=backend)
@@ -252,7 +252,7 @@ def test_illegal_combinations_rejected_at_config_time(monkeypatch, kind, backend
     ],
 )
 def test_legal_explicit_combinations_pass(monkeypatch, kind, backend):
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch)
     config = _config(kind, attention_backend=backend)
@@ -264,7 +264,7 @@ def test_legal_explicit_combinations_pass(monkeypatch, kind, backend):
 def test_mla_auto_adjusts_page_size(monkeypatch, kind):
     """Any --page-size is auto-adjusted (with a warning) to the layout's
     required size: 1 for plain latent-KV, 64 for the kpool variant."""
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch)
     config = _config(kind, attention_backend="auto", page_size=16)
@@ -273,7 +273,7 @@ def test_mla_auto_adjusts_page_size(monkeypatch, kind):
 
 
 def test_trtllm_page_size_coercion_is_part_aware(monkeypatch):
-    from freetoken.engine.engine import _adjust_config
+    from kernel_inference.engine.engine import _adjust_config
 
     _patch_env(monkeypatch, major=10)
     config = _config("full", attention_backend="fi,trtllm", page_size=1)
@@ -284,14 +284,14 @@ def test_trtllm_page_size_coercion_is_part_aware(monkeypatch):
 def test_validate_rejects_more_than_two_parts():
     from argparse import ArgumentTypeError
 
-    from freetoken.attention import validate_attn_backend
+    from kernel_inference.attention import validate_attn_backend
 
     with pytest.raises(ArgumentTypeError, match="At most two"):
         validate_attn_backend("fa,fi,triton")
 
 
 def test_duck_typed_config_without_spec_walk_defaults_to_full(monkeypatch):
-    from freetoken.engine.engine import _required_attn_types
+    from kernel_inference.engine.engine import _required_attn_types
 
     assert _required_attn_types(SimpleNamespace()) == frozenset({AttnType.FULL})
     assert _required_attn_types(SimpleNamespace(dsv4_args=object())) == frozenset(
@@ -402,7 +402,7 @@ def dataclasses_replace_groups(mc, groups):
 
 
 def test_linear_attention_defaults_to_hybrid_radix():
-    from freetoken.engine.engine import _resolve_cache_type
+    from kernel_inference.engine.engine import _resolve_cache_type
 
     assert _resolve_cache_type(True, "radix") == "hybrid_radix"
     assert _resolve_cache_type(True, "naive") == "naive"

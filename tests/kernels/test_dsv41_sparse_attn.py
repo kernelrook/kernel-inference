@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from freetoken.kvcache.dsv4.v41_row_format import BF16, FP4_E4M3_B16, FP8_E8M0_B32
+from kernel_inference.kvcache.dsv4.v41_row_format import BF16, FP4_E4M3_B16, FP8_E8M0_B32
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
@@ -43,7 +43,7 @@ def _reference(q, win, cmp, sink, idx, n_window, scale, counts):
 
 
 def _pools(win_fmt, cmp_fmt, seed):
-    from freetoken.kernel.triton.dsv41.pack import pack_rows, unpack_rows
+    from kernel_inference.kernel.triton.dsv41.pack import pack_rows, unpack_rows
 
     torch.manual_seed(seed)
     win_vals = torch.randn(N_WIN_SLOTS, D, device="cuda", dtype=torch.bfloat16)
@@ -66,7 +66,7 @@ def _topk(b, m, n_cmp_cols, seed, ring_fill=None):
 @pytest.mark.parametrize("m", [1, 3])
 @pytest.mark.parametrize("fmts", [(FP8_E8M0_B32, FP4_E4M3_B16), (BF16, BF16)], ids=["fp8+fp4", "bf16"])
 def test_matches_reference_on_dequantized_pools(m, fmts):
-    from freetoken.kernel.triton.dsv41.sparse_attn import sparse_attn_packed
+    from kernel_inference.kernel.triton.dsv41.sparse_attn import sparse_attn_packed
 
     win_fmt, cmp_fmt = fmts
     b, n_cmp_cols = 2, 256
@@ -82,7 +82,7 @@ def test_matches_reference_on_dequantized_pools(m, fmts):
 
 
 def test_cmp_counts_bound_the_visited_columns():
-    from freetoken.kernel.triton.dsv41.sparse_attn import sparse_attn_packed
+    from kernel_inference.kernel.triton.dsv41.sparse_attn import sparse_attn_packed
 
     b, m, n_cmp_cols = 3, 1, 512
     win_pool, cmp_pool, win_deq, cmp_deq = _pools(FP8_E8M0_B32, FP4_E4M3_B16, seed=3)
@@ -98,7 +98,7 @@ def test_cmp_counts_bound_the_visited_columns():
 
 
 def test_all_masked_query_yields_zeros():
-    from freetoken.kernel.triton.dsv41.sparse_attn import sparse_attn_packed
+    from kernel_inference.kernel.triton.dsv41.sparse_attn import sparse_attn_packed
 
     win_pool, cmp_pool, _, _ = _pools(FP8_E8M0_B32, FP4_E4M3_B16, seed=5)
     q = torch.randn(1, 2, H, D, device="cuda", dtype=torch.bfloat16)
@@ -110,11 +110,11 @@ def test_all_masked_query_yields_zeros():
 @pytest.mark.parametrize("counts", [False, True])
 def test_prefill_head_dim_chunks_match_the_full_width_kernel_bitwise(counts, monkeypatch):
     """At a head dim of 512 the prefill kernel works in four column chunks; the bits must not change."""
-    from freetoken.kernel.triton.dsv41 import sparse_attn as sa
+    from kernel_inference.kernel.triton.dsv41 import sparse_attn as sa
 
     torch.manual_seed(3)
     b, m, h, d, nw, ncmp = 2, 96, 64, 512, 128, 256
-    from freetoken.kernel.triton.dsv41.pack import pack_rows as _pack
+    from kernel_inference.kernel.triton.dsv41.pack import pack_rows as _pack
     win = _pack(torch.randn(1024, d, device="cuda", dtype=torch.bfloat16), FP8_E8M0_B32)
     cmp = _pack(torch.randn(2048, d, device="cuda", dtype=torch.bfloat16), FP4_E4M3_B16)
     q = torch.randn(b, m, h, d, device="cuda", dtype=torch.bfloat16)

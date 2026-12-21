@@ -8,7 +8,7 @@ import shutil
 
 import pytest
 
-from freetoken.models.config import VISION_KEY_PREFIXES
+from kernel_inference.models.config import VISION_KEY_PREFIXES
 
 _SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "ftw_hotfix.py"
 
@@ -76,7 +76,7 @@ def test_reader_emits_every_declared_encoder_tensor(hotfix, env, tmp_path):
 
 
 def test_every_family_with_an_encoder_has_an_encoder_only_reader():
-    from freetoken.models.register import _MODEL_REGISTRY, _load_attr
+    from kernel_inference.models.register import _MODEL_REGISTRY, _load_attr
 
     for spec in _MODEL_REGISTRY.values():
         if spec.encoders:

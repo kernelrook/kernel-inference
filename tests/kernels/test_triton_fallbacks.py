@@ -11,7 +11,7 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture(autouse=True)
 def _use_triton_fallbacks(monkeypatch):
-    from freetoken.kernel import backend
+    from kernel_inference.kernel import backend
 
     monkeypatch.setattr(backend, "is_flashinfer_installed", lambda: False)
     monkeypatch.setattr(backend, "is_sgl_kernel_installed", lambda: False)
@@ -20,7 +20,7 @@ def _use_triton_fallbacks(monkeypatch):
 @pytest.mark.parametrize("dtype", [torch.float32, torch.float16, torch.bfloat16])
 @pytest.mark.parametrize("activation", ["silu", "gelu", "gelu_tanh"])
 def test_activation_fallback_matches_torch(dtype, activation):
-    from freetoken.layers.activation import gated_act_and_mul
+    from kernel_inference.layers.activation import gated_act_and_mul
 
     torch.manual_seed(0)
     x = torch.randn((7, 256), device="cuda", dtype=dtype)
@@ -43,7 +43,7 @@ def test_activation_fallback_matches_torch(dtype, activation):
 @pytest.mark.parametrize("dtype", [torch.float32, torch.float16, torch.bfloat16])
 @pytest.mark.parametrize("kind", ["rmsnorm", "gemma"])
 def test_norm_fallback_matches_torch(dtype, kind):
-    from freetoken.layers.norm import GemmaRMSNorm, RMSNorm
+    from kernel_inference.layers.norm import GemmaRMSNorm, RMSNorm
 
     torch.manual_seed(0)
     norm = (RMSNorm if kind == "rmsnorm" else GemmaRMSNorm)(128, 1e-6)
@@ -59,7 +59,7 @@ def test_norm_fallback_matches_torch(dtype, kind):
 
 @pytest.mark.parametrize("mask", ["prefix", "allowed_ids"])
 def test_sampling_softmax_fallback_with_masked_logits(mask):
-    from freetoken.kernel.triton.sampling import softmax
+    from kernel_inference.kernel.triton.sampling import softmax
 
     torch.manual_seed(0)
     logits = torch.randn((3, 151936), device="cuda") * 4

@@ -1,33 +1,33 @@
-# FreeToken test suite
+# Kernel-inference test suite
 
-Directories mirror the `python/freetoken/` subsystem a test primarily exercises —
+Directories mirror the `python/kernel_inference/` subsystem a test primarily exercises —
 put a new test next to the module it protects. A test specific to one model
-lives in `models/<model>/`, mirroring `python/freetoken/models/<model>/`
+lives in `models/<model>/`, mirroring `python/kernel_inference/models/<model>/`
 (`models/deepseek_v41/`, `models/qwen4_exp/`). Older model-specific tests still
 sit flat in `models/` (`models/test_glm5_next_model.py`), in subsystem
 directories (`kvcache/test_dsv4_pool.py`) or in `dsv4/`, and will move there.
 
 | directory    | subsystem under test |
 |--------------|----------------------|
-| `daemon/`    | `freetoken.daemon` — torch-free supervisor (import safety, serve manager) |
-| `server/`    | `freetoken.server` — OpenAI/Anthropic/Responses APIs, streaming, parsers, accounting, maintenance state |
-| `scheduler/` | `freetoken.scheduler` — chunked prefill, cache manager, commit/window locking, status reporting, KV usage, cost accounting |
-| `spec/`      | `freetoken.spec` — speculative decoding: rejection sampling, GDN verify and replay, the verify contract |
-| `kvcache/`   | `freetoken.kvcache` — paged pools (incl. DSV4's), rebuild, cache-cost accounting; the three prefix caches live in `kvcache/radix/` behind a shared reference model (see its README) |
-| `tokenizer/` | `freetoken.tokenizer` — tokenize/detokenize request plumbing, thinking-mode resolution |
-| `engine/`    | `freetoken.engine` — cache budget planning, config resolution, backend gating |
-| `kernels/`   | `freetoken.kernel` / `freetoken.layers` — attention, rope, fused ops, JIT cache, pinned memory |
-| `attention/` | `freetoken.attention` — attention backends against eager references |
-| `layers/`    | `freetoken.layers` — whole layer modules (mHC, GatedDeltaNet); a layer's kernels and fused ops go in `kernels/` |
-| `moe/`       | `freetoken.moe` — offload cache, CPU/GPU expert kernels, quantized backends (fp8/nvfp4/mxfp4/gguf) |
-| `models/`    | `freetoken.models` — the registry, and the loading machinery every model shares (sharding, qkv/expert merge, streaming layers into banks); one directory per model for tests specific to it |
-| `mm/`        | `freetoken.mm` — multimodal processor, placeholder expansion, encoder cache |
-| `checkpoint/` | `freetoken.checkpoint` — FTW read/write and replay |
-| `utils/`     | `freetoken.utils` — HF config loading, ROCm arch detection |
+| `daemon/`    | `kernel_inference.daemon` — torch-free supervisor (import safety, serve manager) |
+| `server/`    | `kernel_inference.server` — OpenAI/Anthropic/Responses APIs, streaming, parsers, accounting, maintenance state |
+| `scheduler/` | `kernel_inference.scheduler` — chunked prefill, cache manager, commit/window locking, status reporting, KV usage, cost accounting |
+| `spec/`      | `kernel_inference.spec` — speculative decoding: rejection sampling, GDN verify and replay, the verify contract |
+| `kvcache/`   | `kernel_inference.kvcache` — paged pools (incl. DSV4's), rebuild, cache-cost accounting; the three prefix caches live in `kvcache/radix/` behind a shared reference model (see its README) |
+| `tokenizer/` | `kernel_inference.tokenizer` — tokenize/detokenize request plumbing, thinking-mode resolution |
+| `engine/`    | `kernel_inference.engine` — cache budget planning, config resolution, backend gating |
+| `kernels/`   | `kernel_inference.kernel` / `kernel_inference.layers` — attention, rope, fused ops, JIT cache, pinned memory |
+| `attention/` | `kernel_inference.attention` — attention backends against eager references |
+| `layers/`    | `kernel_inference.layers` — whole layer modules (mHC, GatedDeltaNet); a layer's kernels and fused ops go in `kernels/` |
+| `moe/`       | `kernel_inference.moe` — offload cache, CPU/GPU expert kernels, quantized backends (fp8/nvfp4/mxfp4/gguf) |
+| `models/`    | `kernel_inference.models` — the registry, and the loading machinery every model shares (sharding, qkv/expert merge, streaming layers into banks); one directory per model for tests specific to it |
+| `mm/`        | `kernel_inference.mm` — multimodal processor, placeholder expansion, encoder cache |
+| `checkpoint/` | `kernel_inference.checkpoint` — FTW read/write and replay |
+| `utils/`     | `kernel_inference.utils` — HF config loading, ROCm arch detection |
 | `dsv4/`      | DeepSeek-V4 tests that predate `models/<model>/` |
 | `e2e/`       | real-server gates: AIME 24/25/26 generation, runtime cache rebuild |
 
-The CLI surface itself is not unit-tested. `ft` dispatch, `ft ctl`, `ft launch` and
+The CLI surface itself is not unit-tested. `ki` dispatch, `ki ctl`, `ki launch` and
 `install.sh` are thin, they change often, and a test written after the fact only
 restates whatever the code currently does — running the command is the real gate.
 What does live here is the logic reachable *through* those commands when it has its
@@ -140,7 +140,7 @@ automatically.
 
 - **Extend before you create.** Add a case to an existing `parametrize` or
   table first, then a function in the existing file for that module. In an
-  existing file, reuse its fixtures unless they stand in for FreeToken objects;
+  existing file, reuse its fixtures unless they stand in for Kernel-inference objects;
   build new setup with real objects (below).
   A new file, directory, fixture or helper needs a reason.
 - **One strong case beats several weak ones.** Each extra case must guard a
@@ -162,7 +162,7 @@ automatically.
 
 ## Writing a test
 
-- **Real objects on the lightest real path.** Build FreeToken's own objects
+- **Real objects on the lightest real path.** Build Kernel-inference's own objects
   (requests, batches, pools) with their real constructors; do not stand them in
   with `SimpleNamespace` or `MagicMock`, set private attributes, or patch methods
   to reach a state. Objects that need a model to construct (the scheduler, the

@@ -5,11 +5,11 @@ from __future__ import annotations
 import pytest
 import torch
 
-from freetoken.core import Batch, Context, Req, SamplingParams
-from freetoken.layers.linear_attn import GatedDeltaNet
-from freetoken.layers.linear_attn.gdn_reference import GatedDeltaNetReference
-from freetoken.models.config import LinearGatedDeltaGroupConfig
-from freetoken.utils import torch_dtype
+from kernel_inference.core import Batch, Context, Req, SamplingParams
+from kernel_inference.layers.linear_attn import GatedDeltaNet
+from kernel_inference.layers.linear_attn.gdn_reference import GatedDeltaNetReference
+from kernel_inference.models.config import LinearGatedDeltaGroupConfig
+from kernel_inference.utils import torch_dtype
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
@@ -42,7 +42,7 @@ def _state_dict(ref) -> dict[str, torch.Tensor]:
 def _make_layer(ratio: int, output_gate: str, seed: int = 0):
     """fp32 reference + bf16 kernel op over one set of weights. The op is built on meta under
     the serving dtype, the way the engine builds a model, so load_state_dict's dtype check bites."""
-    from freetoken.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)
@@ -68,8 +68,8 @@ def _make_layer(ratio: int, output_gate: str, seed: int = 0):
 
 
 def _ctx(monkeypatch, ratio: int, num_slots: int = 8) -> Context:
-    import freetoken.core as core
-    from freetoken.kvcache.linear_state_pool import LinearStatePool
+    import kernel_inference.core as core
+    from kernel_inference.kvcache.linear_state_pool import LinearStatePool
 
     num_k, num_v = HEADS[ratio]
     group = LinearGatedDeltaGroupConfig(

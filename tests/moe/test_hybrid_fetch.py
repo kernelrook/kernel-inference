@@ -1,6 +1,6 @@
 """Hybrid decode's bandwidth-matched fetch split.
 
-Covers the profile reader of --moe-hybrid-max-fetch auto, which turns the `ft bench bw`
+Covers the profile reader of --moe-hybrid-max-fetch auto, which turns the `ki bench bw`
 row of each MoE layer kind into a fetch fraction.
 """
 
@@ -9,7 +9,7 @@ import os
 
 import pytest
 
-from freetoken.moe.bench_profile import PROFILE_VERSION, default_profile_path, fetch_fraction, layer_kind_key, load_layer_kinds, locked_fetch_fraction
+from kernel_inference.moe.bench_profile import PROFILE_VERSION, default_profile_path, fetch_fraction, layer_kind_key, load_layer_kinds, locked_fetch_fraction
 
 
 def test_layer_kind_rows_give_fetch_fractions(tmp_path):

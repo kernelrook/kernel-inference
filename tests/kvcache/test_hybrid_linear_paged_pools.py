@@ -11,9 +11,9 @@ from __future__ import annotations
 import pytest
 import torch
 
-from freetoken.kvcache import create_kvcache_pool, resolve_pool_class
-from freetoken.kvcache.dsa_pool import DSAKVCache, KpoolDSAKVCache
-from freetoken.models.config import (
+from kernel_inference.kvcache import create_kvcache_pool, resolve_pool_class
+from kernel_inference.kvcache.dsa_pool import DSAKVCache, KpoolDSAKVCache
+from kernel_inference.models.config import (
     FullAttentionGroupConfig,
     LinearGatedDeltaGroupConfig,
     ModelConfig,
@@ -23,7 +23,7 @@ from freetoken.models.config import (
 
 @pytest.fixture(autouse=True)
 def _single_rank_tp():
-    from freetoken.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)
@@ -98,7 +98,7 @@ def test_cost_model_kpool_shadow_slab_quarter_cost():
     and not part of the per-token price)."""
     from types import SimpleNamespace
 
-    from freetoken.kvcache.base import spec_kv_bytes_per_token
+    from kernel_inference.kvcache.base import spec_kv_bytes_per_token
 
     tp = SimpleNamespace(size=1)
     econf = SimpleNamespace(tp_info=tp, dtype=torch.bfloat16)

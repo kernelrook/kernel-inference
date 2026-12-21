@@ -41,8 +41,8 @@ import pytest
 import torch
 from transformers import AutoTokenizer
 
-from freetoken.core import SamplingParams
-from freetoken.llm import LLM
+from kernel_inference.core import SamplingParams
+from kernel_inference.llm import LLM
 
 pytestmark = pytest.mark.needs_weights
 
@@ -157,7 +157,7 @@ def recommended_sampling(model_dir: Path) -> tuple[SamplingParams, int]:
 
 def format_chat(tokenizer, messages: list[dict]) -> str:
     """The thinking-mode prompt: the checkpoint's chat template, or DeepSeek-V4's encoder module."""
-    from freetoken.tokenizer.tokenize import _apply_dsv4_chat_encoder, _load_dsv4_encoder_if_needed
+    from kernel_inference.tokenizer.tokenize import _apply_dsv4_chat_encoder, _load_dsv4_encoder_if_needed
 
     encoder = _load_dsv4_encoder_if_needed(tokenizer)
     if encoder is not None:
@@ -171,7 +171,7 @@ def build_llm(model_path: Path) -> LLM:
     kwargs = dict(
         model_path=str(model_path),
         dtype=torch.bfloat16,
-        # "auto" is what `ft serve` resolves, so the gate exercises the backend a model
+        # "auto" is what `ki serve` resolves, so the gate exercises the backend a model
         # actually ships with -- including the ones a hardcoded "fi" cannot reach at all
         # (DSV4 -> dsv4_sparse, SWA models -> triton).
         attention_backend="auto",

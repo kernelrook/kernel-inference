@@ -19,7 +19,7 @@ import torch
 if not torch.cuda.is_available():  # pragma: no cover
     pytest.skip("CUDA required", allow_module_level=True)
 
-from freetoken.kernel.triton.e4m3_compat import e4m3_native
+from kernel_inference.kernel.triton.e4m3_compat import e4m3_native
 
 DEV = "cuda"
 FP8 = torch.float8_e4m3fn
@@ -56,7 +56,7 @@ def _dequant(w8: torch.Tensor, scale: torch.Tensor) -> torch.Tensor:
 ])
 def test_w8a16_matches_dequant_reference(M: int, K: int, part_rows: list[int]):
     """Without an ``input_scale`` every M stays on the W8A16 kernels, activation exact."""
-    from freetoken.kernel.triton.fp8_pertensor_linear import fp8_pertensor_linear
+    from kernel_inference.kernel.triton.fp8_pertensor_linear import fp8_pertensor_linear
 
     w8, scale = _quant_parts(part_rows, K, seed=M)
     x = torch.randn(M, K, device=DEV, dtype=torch.bfloat16)
@@ -73,7 +73,7 @@ def test_w8a16_matches_dequant_reference(M: int, K: int, part_rows: list[int]):
     ([6144], True),                # standalone -> one scalar -> tensor-wise
 ])
 def test_w8a8_matches_w8a8_reference(M: int, part_rows: list[int], uniform: bool):
-    from freetoken.kernel.triton.fp8_pertensor_linear import fp8_pertensor_linear
+    from kernel_inference.kernel.triton.fp8_pertensor_linear import fp8_pertensor_linear
 
     K = 2048
     w8, scale = _quant_parts(part_rows, K, seed=M)
@@ -93,7 +93,7 @@ def test_batch_size_does_not_change_the_numeric_scheme():
     """A deployment that can run W8A8 must run it at every M, so that a reply reproduces at
     bs=1 regardless of how many other requests shared its forward. Feeding the same row alone
     and as part of a batch must therefore agree bit-for-bit."""
-    from freetoken.kernel.triton.fp8_pertensor_linear import fp8_pertensor_linear
+    from kernel_inference.kernel.triton.fp8_pertensor_linear import fp8_pertensor_linear
 
     K, part_rows = 2048, [1024, 256]
     w8, scale = _quant_parts(part_rows, K)
@@ -110,7 +110,7 @@ def test_batch_size_does_not_change_the_numeric_scheme():
 def test_per_part_path_matches_rowwise(M: int, monkeypatch):
     """Where row-wise ``_scaled_mm`` is unsafe a fused projection runs one tensor-wise GEMM per
     part instead. Same scheme, so the two paths agree up to accumulation order (~7e-4)."""
-    import freetoken.kernel.triton.fp8_pertensor_linear as mod
+    import kernel_inference.kernel.triton.fp8_pertensor_linear as mod
 
     K, part_rows = 2048, [1024, 256, 256]
     w8, scale = _quant_parts(part_rows, K, seed=M)
@@ -134,7 +134,7 @@ def test_fused_layer_forward_on_a_side_stream_completes():
     stall fails the test instead of hanging the session."""
     script = textwrap.dedent("""
         import os, time, torch
-        from freetoken.kernel.triton.fp8_pertensor_linear import (
+        from kernel_inference.kernel.triton.fp8_pertensor_linear import (
             FP8, fp8_pertensor_linear, rowwise_scaled_mm_ok, weight_scale_segments,
         )
 

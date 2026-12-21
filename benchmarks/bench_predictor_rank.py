@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 import torch
 import triton
-from freetoken.moe.gpt_oss_predictor_kernels import launch_linear_scores, rank_and_stage
-from freetoken.moe.predictor_rank import rank_and_stage_sorted
+from kernel_inference.moe.gpt_oss_predictor_kernels import launch_linear_scores, rank_and_stage
+from kernel_inference.moe.predictor_rank import rank_and_stage_sorted
 
 
 def graph_us(fn):
@@ -91,8 +91,8 @@ def main():
                   gpu=torch.cuda.get_device_name(), torch_version=torch.__version__,
                   resource_plan=json.loads(os.environ['FREETOKEN_RESOURCE_PLAN']),
                   source_sha256={str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in (
-                      Path(__file__), Path('python/freetoken/moe/predictor_rank.py'),
-                      Path('python/freetoken/moe/gpt_oss_predictor_kernels.py'))})
+                      Path(__file__), Path('python/kernel_inference/moe/predictor_rank.py'),
+                      Path('python/kernel_inference/moe/gpt_oss_predictor_kernels.py'))})
     result['linear_scores'] = graph_us(lambda: launch_linear_scores(x, weight, bias, scores))
     weight_bf16 = weight.bfloat16()
     result['linear_scores_bf16'] = graph_us(lambda: launch_linear_scores(x, weight_bf16, bias, scores))

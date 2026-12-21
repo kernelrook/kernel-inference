@@ -5,14 +5,14 @@ from __future__ import annotations
 import pytest
 import torch
 
-from freetoken.models.minimax_m3 import MiniMaxM3VisionModel, VisionConfig
+from kernel_inference.models.minimax_m3 import MiniMaxM3VisionModel, VisionConfig
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
 
 @pytest.fixture(autouse=True)
 def _single_rank():
-    from freetoken.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)

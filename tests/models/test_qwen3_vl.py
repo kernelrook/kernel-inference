@@ -7,12 +7,12 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.distributed import DistributedInfo
-from freetoken.engine.config import EngineConfig
-from freetoken.mm import MM_PAD_SHIFT_VALUE
-from freetoken.mm.config import ENCODER_KINDS, MultimodalConfig
-from freetoken.models.blocks import embed_input_ids
-from freetoken.models.qwen3_vl import deepstack_add, parse_config
+from kernel_inference.distributed import DistributedInfo
+from kernel_inference.engine.config import EngineConfig
+from kernel_inference.mm import MM_PAD_SHIFT_VALUE
+from kernel_inference.mm.config import ENCODER_KINDS, MultimodalConfig
+from kernel_inference.models.blocks import embed_input_ids
+from kernel_inference.models.qwen3_vl import deepstack_add, parse_config
 
 ROPE = {"rope_theta": 5_000_000, "rope_type": "default", "mrope_section": [24, 20, 20], "mrope_interleaved": True}
 
@@ -36,8 +36,8 @@ def _hf_config(num_experts=0, arch="Qwen3VLForConditionalGeneration"):
 
 
 def _engine_config(monkeypatch, hf, processor, **overrides):
-    import freetoken.engine.config as engine_config
-    import freetoken.mm.processor as mm_processor
+    import kernel_inference.engine.config as engine_config
+    import kernel_inference.mm.processor as mm_processor
 
     monkeypatch.setattr(engine_config, "cached_load_hf_config", lambda path, overrides: hf)
     monkeypatch.setattr(engine_config, "checkpoint_quant_config", lambda *args: None)
@@ -86,8 +86,8 @@ def test_mm_disable_drops_only_the_named_tower(monkeypatch, kinds, served):
 
 
 def test_registered_encoders_come_with_a_processor_and_the_model_hooks():
-    from freetoken.models.blocks import SupportsMultimodal
-    from freetoken.models.register import _MODEL_REGISTRY, _load_attr
+    from kernel_inference.models.blocks import SupportsMultimodal
+    from kernel_inference.models.register import _MODEL_REGISTRY, _load_attr
 
     for arch, spec in _MODEL_REGISTRY.items():
         assert (spec.mm_processor is None) == (not spec.encoders), arch
@@ -98,9 +98,9 @@ def test_registered_encoders_come_with_a_processor_and_the_model_hooks():
 
 
 def test_a_family_without_registered_encoders_is_served_text_only(monkeypatch):
-    import freetoken.engine.config as engine_config
+    import kernel_inference.engine.config as engine_config
     from dataclasses import replace
-    from freetoken.models.register import get_model_spec
+    from kernel_inference.models.register import get_model_spec
 
     monkeypatch.setattr(engine_config, "get_model_spec", lambda arch: replace(get_model_spec(arch), mm_processor=None, encoders=()))
     c = _engine_config(monkeypatch, _hf_config(), None)
@@ -108,8 +108,8 @@ def test_a_family_without_registered_encoders_is_served_text_only(monkeypatch):
 
 
 def test_tower_roots_make_the_fp8_ignore_list_match():
-    from freetoken.layers.quantization import NameMap, QuantConfig
-    from freetoken.models.register import get_model_spec
+    from kernel_inference.layers.quantization import NameMap, QuantConfig
+    from kernel_inference.models.register import get_model_spec
 
     spec = get_model_spec("Qwen3VLForConditionalGeneration")
     # quantized Qwen VL exports list every tower module under its stored name and keep it bf16

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.models.qwen4_exp.mtp import Qwen4ExpMTP, draft_token_order, drafts_to_verify
+from kernel_inference.models.qwen4_exp.mtp import Qwen4ExpMTP, draft_token_order, drafts_to_verify
 
 VOCAB = 248320
 

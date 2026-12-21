@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build the FreeToken runtime wheel and the matching prebuilt kernel-cache wheel.
+# Build the Kernel-inference runtime wheel and the matching prebuilt kernel-cache wheel.
 #
 # Common use:
 #   scripts/build-release-wheels.sh
@@ -9,7 +9,7 @@
 #   FREETOKEN_BUILD_OUT_DIR       output directory (default: ./dist)
 #   FREETOKEN_BUILD_PYTHON        python used by uv build (default: ./.venv/bin/python)
 #   FREETOKEN_BUILD_NO_ISOLATION  pass --no-build-isolation when true (default: 1)
-#   FREETOKEN_BUILD_CLEAN         remove old FreeToken wheels from out dir first (default: 1)
+#   FREETOKEN_BUILD_CLEAN         remove old Kernel-inference wheels from out dir first (default: 1)
 #   FREETOKEN_BUILD_KEEP_TEMP     keep setuptools/tvm build leftovers when true (default: 0)
 #   FREETOKEN_BUILD_STRIP         strip debug symbols from the runtime wheel's .so (default: 1)
 #   FREETOKEN_BUILD_NO_STAMP      skip the +g<sha> commit stamp -- dev builds only (default: 0)
@@ -61,7 +61,7 @@ warn_arch_override() {
       warn "############################################################"
       warn "$var='${!var}' is set in this shell and OVERRIDES the"
       warn "default multi-arch list (8.0 8.6 8.9 9.0 10.0 12.0, see"
-      warn "freetoken-kernel-cache/build_backend.py). The kernel-cache"
+      warn "kernel-inference-kernel-cache/build_backend.py). The kernel-cache"
       warn "wheel will only carry SASS for the listed archs — do NOT"
       warn "release it unless the narrowing is intentional."
       warn "############################################################"
@@ -110,13 +110,13 @@ cleanup_generated() {
   enabled "$KEEP_TEMP" && return 0
   rm -rf \
     "$ROOT/build" \
-    "$ROOT/python/freetoken.egg-info" \
-    "$ROOT/freetoken-kernel-cache/build" \
-    "$ROOT/freetoken-kernel-cache/freetoken_kernel_cache.egg-info" \
-    "$ROOT/freetoken-kernel-cache/__pycache__" \
-    "$ROOT/freetoken-kernel-cache/freetoken_kernel_cache/__pycache__" \
-    "$ROOT/freetoken-kernel-cache/freetoken_kernel_cache/_build_meta.py" \
-    "$ROOT/freetoken-kernel-cache/freetoken_kernel_cache/jit_cache"
+    "$ROOT/python/kernel_inference.egg-info" \
+    "$ROOT/kernel-inference-kernel-cache/build" \
+    "$ROOT/kernel-inference-kernel-cache/kernel_inference_kernel_cache.egg-info" \
+    "$ROOT/kernel-inference-kernel-cache/__pycache__" \
+    "$ROOT/kernel-inference-kernel-cache/kernel_inference_kernel_cache/__pycache__" \
+    "$ROOT/kernel-inference-kernel-cache/kernel_inference_kernel_cache/_build_meta.py" \
+    "$ROOT/kernel-inference-kernel-cache/kernel_inference_kernel_cache/jit_cache"
 }
 # --- Release provenance stamp ------------------------------------------------
 # A published wheel must be traceable to the commit it was built from, and its
@@ -126,12 +126,12 @@ cleanup_generated() {
 # version.py with +g<sha> for the duration of the build; both wheels pick it up
 # (the runtime via pyproject's dynamic attr, the kernel cache via
 # build_backend.py, which merges its +cuNNN in front: 0.1.1+cu130.g<sha>).
-VERSION_FILE="$ROOT/python/freetoken/version.py"
+VERSION_FILE="$ROOT/python/kernel_inference/version.py"
 STAMPED=0
 restore_version() {
   if [[ "$STAMPED" == 1 ]]; then
-    git -C "$ROOT" checkout --quiet -- "python/freetoken/version.py" \
-      || warn "could not restore python/freetoken/version.py -- it is still stamped; run: git checkout -- python/freetoken/version.py"
+    git -C "$ROOT" checkout --quiet -- "python/kernel_inference/version.py" \
+      || warn "could not restore python/kernel_inference/version.py -- it is still stamped; run: git checkout -- python/kernel_inference/version.py"
   fi
 }
 stamp_version() {
@@ -169,9 +169,9 @@ stamp_version() {
   # A SIGKILLed build never runs the EXIT trap and leaves the stamp behind; recognize
   # exactly that leftover (version.py is the only change, and it carries a stamp) and
   # restore it instead of dying "not clean" at the operator.
-  if [[ "$(git -C "$ROOT" status --porcelain)" == " M python/freetoken/version.py" ]] \
+  if [[ "$(git -C "$ROOT" status --porcelain)" == " M python/kernel_inference/version.py" ]] \
     && grep -qE '^__version__ = "[0-9][^"]*(\+g[0-9a-f]{7,}|\.dev[0-9]+)"' "$VERSION_FILE"; then
-    git -C "$ROOT" checkout --quiet -- "python/freetoken/version.py"
+    git -C "$ROOT" checkout --quiet -- "python/kernel_inference/version.py"
     say "recovered a leftover version stamp from an interrupted build"
   fi
   # status --porcelain, not diff --quiet: it also catches UNTRACKED files -- setuptools
@@ -212,9 +212,9 @@ fi
 mkdir -p "$OUT_DIR"
 if enabled "$CLEAN"; then
   rm -f \
-    "$OUT_DIR"/freetoken-*.whl \
-    "$OUT_DIR"/freetoken_kernel_cache-*.whl \
-    "$OUT_DIR"/freetoken-kernel-cache-*.whl
+    "$OUT_DIR"/kernel_inference-*.whl \
+    "$OUT_DIR"/kernel_inference_kernel_cache-*.whl \
+    "$OUT_DIR"/kernel-inference-kernel-cache-*.whl
 fi
 
 BUILD_ARGS=(build --wheel)
@@ -226,28 +226,28 @@ BUILD_ARGS+=(--python "$PYTHON_BIN" --out-dir "$OUT_DIR")
 say "uv $(uv --version | awk '{print $2}')"
 stamp_version
 warn_arch_override
-say "building freetoken runtime wheel"
+say "building kernel-inference runtime wheel"
 uv "${BUILD_ARGS[@]}" .
 
 # Select the wheel THIS interpreter just built by its cp tag -- a matrix build runs
-# this script once per interpreter with CLEAN=0, so several freetoken-*.whl coexist.
+# this script once per interpreter with CLEAN=0, so several kernel_inference-*.whl coexist.
 cptag="$("$PYTHON_BIN" -c 'import sys; print(f"cp{sys.version_info[0]}{sys.version_info[1]}")')"
-rt_whl="$(find "$OUT_DIR" -maxdepth 1 -name "freetoken-*-${cptag}-*.whl" -printf '%T@ %p\n' \
+rt_whl="$(find "$OUT_DIR" -maxdepth 1 -name "kernel_inference-*-${cptag}-*.whl" -printf '%T@ %p\n' \
   | sort -n | tail -1 | cut -d' ' -f2-)"
 [ -n "$rt_whl" ] || die "runtime wheel for $cptag not found in $OUT_DIR"
 strip_wheel "$rt_whl"
 
 if enabled "$SKIP_KERNEL_CACHE"; then
-  say "skipping freetoken-kernel-cache wheel (FREETOKEN_BUILD_SKIP_KERNEL_CACHE)"
+  say "skipping kernel-inference-kernel-cache wheel (FREETOKEN_BUILD_SKIP_KERNEL_CACHE)"
 else
-  say "building freetoken-kernel-cache wheel"
+  say "building kernel-inference-kernel-cache wheel"
   warn_arch_override
   export FREETOKEN_KERNEL_CACHE_VERBOSE="${FREETOKEN_KERNEL_CACHE_VERBOSE:-1}"
-  export FREETOKEN_KERNEL_CACHE_BUILD_DIR="${FREETOKEN_KERNEL_CACHE_BUILD_DIR:-$ROOT/build/freetoken-kernel-cache}"
-  uv "${BUILD_ARGS[@]}" freetoken-kernel-cache
+  export FREETOKEN_KERNEL_CACHE_BUILD_DIR="${FREETOKEN_KERNEL_CACHE_BUILD_DIR:-$ROOT/build/kernel-inference-kernel-cache}"
+  uv "${BUILD_ARGS[@]}" kernel-inference-kernel-cache
 fi
 
 say "wheels written to $OUT_DIR"
 find "$OUT_DIR" -maxdepth 1 -type f \
-  \( -name 'freetoken-*.whl' -o -name 'freetoken_kernel_cache-*.whl' \) \
+  \( -name 'kernel_inference-*.whl' -o -name 'kernel_inference_kernel_cache-*.whl' \) \
   -printf '  %p\n' | sort

@@ -1,6 +1,6 @@
 """Guard the daemon's single most important rule: it must never import torch / CUDA /
 flashinfer / sgl_kernel / transformers, directly or transitively. A future "small" refactor that
-grabs a helper from ``freetoken.server`` or ``freetoken.utils`` would silently pull torch and only
+grabs a helper from ``kernel_inference.server`` or ``kernel_inference.utils`` would silently pull torch and only
 fail on a CUDA-less box at startup. This test makes that a red test instead.
 
 The check runs in a *fresh* interpreter (subprocess): a same-process test would diff sys.modules
@@ -17,21 +17,21 @@ import sys
 FORBIDDEN = ("torch", "transformers", "flashinfer", "sgl_kernel", "triton")
 
 DAEMON_MODULES = [
-    "freetoken.daemon",
-    "freetoken.daemon.version",
-    "freetoken.daemon.accounting",
-    "freetoken.daemon.logfmt",
-    "freetoken.daemon.logring",
-    "freetoken.daemon.osproc",
-    "freetoken.daemon.pidfile",
-    "freetoken.daemon.metrics",
-    "freetoken.daemon.proxy",
-    "freetoken.daemon.tailer",
-    "freetoken.daemon.serve_manager",
-    "freetoken.daemon.checkpoint",
-    "freetoken.daemon.app",
-    "freetoken.daemon.client",
-    "freetoken.daemon.server",
+    "kernel_inference.daemon",
+    "kernel_inference.daemon.version",
+    "kernel_inference.daemon.accounting",
+    "kernel_inference.daemon.logfmt",
+    "kernel_inference.daemon.logring",
+    "kernel_inference.daemon.osproc",
+    "kernel_inference.daemon.pidfile",
+    "kernel_inference.daemon.metrics",
+    "kernel_inference.daemon.proxy",
+    "kernel_inference.daemon.tailer",
+    "kernel_inference.daemon.serve_manager",
+    "kernel_inference.daemon.checkpoint",
+    "kernel_inference.daemon.app",
+    "kernel_inference.daemon.client",
+    "kernel_inference.daemon.server",
 ]
 
 # Runs in the child interpreter. FORBIDDEN / DAEMON_MODULES are prepended as literals so the
@@ -60,7 +60,7 @@ try:
     for _mod in DAEMON_MODULES:
         importlib.import_module(_mod)
     # Also exercise app assembly, where a stray pydantic/route import could sneak torch in.
-    from freetoken.daemon.app import build_app
+    from kernel_inference.daemon.app import build_app
 
     class _Mgr:
         def status(self):
@@ -71,7 +71,7 @@ try:
 
     build_app(
         manager=_Mgr(),
-        ring=importlib.import_module("freetoken.daemon.logring").LogRing(),
+        ring=importlib.import_module("kernel_inference.daemon.logring").LogRing(),
         probe=None,
         footprint_fn=lambda pid: {},
         lifecycle_pool=ThreadPoolExecutor(1),

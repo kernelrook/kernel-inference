@@ -13,11 +13,11 @@ from torch.utils.cpp_extension import BuildExtension, CUDA_HOME, CppExtension, R
 
 
 ROOT = Path(__file__).parent
-KERNEL_INCLUDE = str(ROOT / "python" / "freetoken" / "kernel" / "csrc" / "include")
+KERNEL_INCLUDE = str(ROOT / "python" / "kernel_inference" / "kernel" / "csrc" / "include")
 
 
 def _check_toolchain() -> None:
-    path = ROOT / "python" / "freetoken" / "kernel" / "_toolchain.py"
+    path = ROOT / "python" / "kernel_inference" / "kernel" / "_toolchain.py"
     spec = importlib.util.spec_from_file_location("_freetoken_toolchain", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -64,7 +64,7 @@ def _rocm_paths() -> tuple[list[str], list[str], str]:
 def _cuda_runtime_paths() -> tuple[list[str], list[str]]:
     if CUDA_HOME is None:
         raise RuntimeError(
-            "CUDA_HOME is required to build freetoken.kernel._pinned_tensor "
+            "CUDA_HOME is required to build kernel_inference.kernel._pinned_tensor "
             "because it links against the CUDA runtime API."
         )
     cuda_home = Path(CUDA_HOME)
@@ -98,9 +98,9 @@ else:
 
 _check_toolchain()
 
-# ggml-cpu's row kernels for GGUF experts on the CPU MoE executor: one module per x86 variant of llama.cpp's GGML_CPU_ALL_VARIANTS (ggml/src/CMakeLists.txt), freetoken.kernel.ggml_cpu._<variant>.
-# freetoken.kernel.ggml_cpu.select() imports the best one this CPU runs; each module's entry is built without the variant's ISA flags so that check is safe on any CPU.
-GGML_DIR = "python/freetoken/kernel/csrc/ggml"
+# ggml-cpu's row kernels for GGUF experts on the CPU MoE executor: one module per x86 variant of llama.cpp's GGML_CPU_ALL_VARIANTS (ggml/src/CMakeLists.txt), kernel_inference.kernel.ggml_cpu._<variant>.
+# kernel_inference.kernel.ggml_cpu.select() imports the best one this CPU runs; each module's entry is built without the variant's ISA flags so that check is safe on any CPU.
+GGML_DIR = "python/kernel_inference/kernel/csrc/ggml"
 GGML_CPU = platform.machine().lower() in ("x86_64", "amd64")
 _HASWELL = ("SSE42", "AVX", "F16C", "FMA", "AVX2", "BMI2")
 GGML_CPU_VARIANTS = {
@@ -183,7 +183,7 @@ def _ggml_cpu_targets() -> tuple[list, list, dict[str, list[str]]]:
             # the float row kernels; C++, so a library of their own
             (f"freetoken_ggml_cpu_vec_{variant}", {"sources": [f"{GGML_DIR}/ggml-cpu/vec.cpp"], "cflags": [*cflags, *flags, *defines, cxx_std], **build}),
         ]
-        name = f"freetoken.kernel.ggml_cpu._{variant}"
+        name = f"kernel_inference.kernel.ggml_cpu._{variant}"
         module_libs[name] = [f"freetoken_ggml_cpu_{variant}", f"freetoken_ggml_cpu_vec_{variant}", "freetoken_ggml_base"]
         modules.append(Extension(
             name=name,
@@ -248,9 +248,9 @@ setup(
     libraries=ggml_cpu_libraries,
     ext_modules=[
         CppExtension(
-            name="freetoken.kernel._pinned_tensor",
+            name="kernel_inference.kernel._pinned_tensor",
             sources=[
-                "python/freetoken/kernel/csrc/pinned_tensor.cpp",
+                "python/kernel_inference/kernel/csrc/pinned_tensor.cpp",
             ],
             include_dirs=[KERNEL_INCLUDE, *runtime_include_dirs],
             library_dirs=runtime_library_dirs,
@@ -264,16 +264,16 @@ setup(
         # __builtin_cpu_supports dispatch, so the single binary stays portable
         # (scalar fallback) -- no global -march is set.
         CppExtension(
-            name="freetoken.kernel._cpu_moe",
+            name="kernel_inference.kernel._cpu_moe",
             sources=[
-                "python/freetoken/kernel/csrc/cpu_moe/cpu_moe_ext.cpp",
-                "python/freetoken/kernel/csrc/cpu_moe/locked_fetch.cpp",
-                "python/freetoken/kernel/csrc/cpu_moe/locked_fetch_io.cu",
-                f"python/freetoken/kernel/csrc/cpu_moe/gpu_sync_{'hip' if IS_ROCM else 'cuda'}.cpp",
-                "python/freetoken/kernel/csrc/cpu_moe/gpu_sync_io.cu",
+                "python/kernel_inference/kernel/csrc/cpu_moe/cpu_moe_ext.cpp",
+                "python/kernel_inference/kernel/csrc/cpu_moe/locked_fetch.cpp",
+                "python/kernel_inference/kernel/csrc/cpu_moe/locked_fetch_io.cu",
+                f"python/kernel_inference/kernel/csrc/cpu_moe/gpu_sync_{'hip' if IS_ROCM else 'cuda'}.cpp",
+                "python/kernel_inference/kernel/csrc/cpu_moe/gpu_sync_io.cu",
                 *sorted(
                     str(p.relative_to(ROOT))
-                    for p in (ROOT / "python/freetoken/kernel/csrc/cpu_moe/kernels").glob("*.cpp")
+                    for p in (ROOT / "python/kernel_inference/kernel/csrc/cpu_moe/kernels").glob("*.cpp")
                 ),
             ],
             include_dirs=[KERNEL_INCLUDE, *runtime_include_dirs, str(ROOT / GGML_DIR / "freetoken")],
@@ -285,10 +285,10 @@ setup(
         # disk-backed row store (PLE / Engram tables); Linux-only until the TableFile/BatchReader seams grow Windows bodies
         *([
             CppExtension(
-                name="freetoken.kernel._row_store",
+                name="kernel_inference.kernel._row_store",
                 sources=[
-                    "python/freetoken/kernel/csrc/row_store/row_store_ext.cpp",
-                    "python/freetoken/kernel/csrc/row_store/expert_tier.cpp",
+                    "python/kernel_inference/kernel/csrc/row_store/row_store_ext.cpp",
+                    "python/kernel_inference/kernel/csrc/row_store/expert_tier.cpp",
                 ],
                 extra_compile_args=["-O3", "-std=c++20", "-pthread"],
                 # ROCm has no libcuda to dlopen: the flag-sync memops call the HIP runtime directly

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from freetoken.moe.prefetch_scheduler import (
+from kernel_inference.moe.prefetch_scheduler import (
     BandwidthLatencyEstimator,
     DeadlinePrefetchScheduler,
     PrefetchTuning,
@@ -222,7 +222,7 @@ def test_locked_estimates_never_overwritten_by_capacity():
 # --------------------------------------------------------------------------- #
 def test_cache_disabled_never_builds_capacity():
     import torch
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     cache = OffloadMoeCache(
         num_layers=1, num_experts=4, cache_size=6,
@@ -235,7 +235,7 @@ def test_cache_disabled_never_builds_capacity():
 
 def test_cache_enabled_wires_capacity_and_expert_bytes():
     import torch
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     cache = OffloadMoeCache(
         num_layers=1, num_experts=8, cache_size=10,
@@ -255,7 +255,7 @@ def test_cache_enabled_wires_capacity_and_expert_bytes():
 
 def test_cache_tick_folds_measurements_into_capacity():
     import torch
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     cache = OffloadMoeCache(
         num_layers=1, num_experts=8, cache_size=10,
@@ -274,7 +274,7 @@ def test_cache_tick_folds_measurements_into_capacity():
 @pytest.mark.parametrize("capturing,rows", [(False, 2), (False, 0), (True, 2)])
 def test_copy_measurement_uses_supported_events(monkeypatch, hip, capturing, rows):
     import torch
-    from freetoken.moe.offload_cache import OffloadMoeCache
+    from kernel_inference.moe.offload_cache import OffloadMoeCache
 
     events = []
     stream = object()

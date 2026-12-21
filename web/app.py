@@ -1,6 +1,6 @@
-"""FreeToken web console: live engine dashboard + chat playground.
+"""Kernel-inference web console: live engine dashboard + chat playground.
 
-Proxies the local `ft serve` engine (OpenAI-compatible) and serves the
+Proxies the local `ki serve` engine (OpenAI-compatible) and serves the
 static console. Engine traffic stays on loopback.
 
 Run:
@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT.parent / "assets"
 STATIC = ROOT / "static"
 
-app = FastAPI(title="FreeToken Web Console", version="0.1.0")
+app = FastAPI(title="Kernel-inference Web Console", version="0.1.0")
 client = httpx2.AsyncClient(timeout=httpx2.Timeout(300.0, connect=2.0))
 _engine_url: str | None = None
 

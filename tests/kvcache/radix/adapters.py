@@ -160,12 +160,12 @@ class PlainAdapter(Adapter):
         return InsertOut(int(res.cached_len), [], None)
 
     def inc_lock(self, node) -> LockToken:
-        from freetoken.kvcache.radix_cache import RadixCacheHandle
+        from kernel_inference.kvcache.radix_cache import RadixCacheHandle
         self.cache.lock_handle(RadixCacheHandle(0, node))
         return LockToken(node)
 
     def dec_lock(self, token: LockToken, skip_swa: bool = False) -> None:
-        from freetoken.kvcache.radix_cache import RadixCacheHandle
+        from kernel_inference.kvcache.radix_cache import RadixCacheHandle
         self.cache.lock_handle(RadixCacheHandle(0, token.node), unlock=True)
 
     def evict_full(self, n: int) -> EvictOut:

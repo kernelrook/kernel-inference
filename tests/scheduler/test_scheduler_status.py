@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from freetoken.scheduler.status import SchedulerStatusReporter, _usage_ratio
+from kernel_inference.scheduler.status import SchedulerStatusReporter, _usage_ratio
 
 
 def _reporter(interval=40):

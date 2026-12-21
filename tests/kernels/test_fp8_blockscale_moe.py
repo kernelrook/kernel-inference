@@ -37,7 +37,7 @@ def _routing():
 
 
 def _reference(x, gate_up, gate_up_scale, down, down_scale, w, ids, activation, alpha, limit):
-    from freetoken.layers import gated_act_and_mul
+    from kernel_inference.layers import gated_act_and_mul
 
     out = torch.zeros(M, H, device="cuda", dtype=torch.float32)
     for e in range(E):
@@ -53,7 +53,7 @@ def _reference(x, gate_up, gate_up_scale, down, down_scale, w, ids, activation, 
 
 @pytest.mark.parametrize("activation, alpha, limit", [("silu", 1.0, float("inf")), ("swiglu_clamp", 1.0, 0.5), ("gelu_tanh", 1.0, float("inf"))])
 def test_fp8_block_moe_epilogues_match_the_reference(activation, alpha, limit):
-    from freetoken.kernel.triton.fp8_blockscale_moe import fused_experts_decode_fp8_blockscale, fused_experts_fp8_blockscale
+    from kernel_inference.kernel.triton.fp8_blockscale_moe import fused_experts_decode_fp8_blockscale, fused_experts_fp8_blockscale
 
     gate_up, gate_up_scale, down, down_scale = _experts()
     w, ids = _routing()

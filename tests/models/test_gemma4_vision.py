@@ -8,8 +8,8 @@ import os
 import pytest
 import torch
 
-from freetoken.models.gemma4.config import UnifiedVisionConfig, VisionConfig
-from freetoken.models.gemma4.vision import Gemma4MultimodalEmbedder, Gemma4UnifiedVisionEmbedder, Gemma4VisionModel
+from kernel_inference.models.gemma4.config import UnifiedVisionConfig, VisionConfig
+from kernel_inference.models.gemma4.vision import Gemma4MultimodalEmbedder, Gemma4UnifiedVisionEmbedder, Gemma4VisionModel
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
@@ -74,8 +74,8 @@ def test_host_streamed_weights_compute_the_same_output():
 def test_vision_mode_marks_only_the_sliding_layers_bidirectional():
     from transformers import AutoConfig
 
-    from freetoken.models.config import FullAttentionGroupConfig, SWAAttentionGroupConfig
-    from freetoken.models.gemma4 import parse_config
+    from kernel_inference.models.config import FullAttentionGroupConfig, SWAAttentionGroupConfig
+    from kernel_inference.models.gemma4 import parse_config
 
     groups = {type(g): g for g in parse_config(AutoConfig.from_pretrained(CHECKPOINT)).attention_groups}
     assert groups[SWAAttentionGroupConfig].bidirectional_mm_blocks
@@ -95,9 +95,9 @@ def test_tower_matches_the_reference_on_a_checkpoint():
     from transformers.models.gemma4.modeling_gemma4 import Gemma4VisionModel as HFVision
     from transformers.models.gemma4.modeling_gemma4 import Gemma4VisionRotaryEmbedding
 
-    from freetoken.mm.config import MultimodalConfig
-    from freetoken.mm.processors.gemma4 import Gemma4MMProcessor
-    from freetoken.models.gemma4 import parse_config
+    from kernel_inference.mm.config import MultimodalConfig
+    from kernel_inference.mm.processors.gemma4 import Gemma4MMProcessor
+    from kernel_inference.models.gemma4 import parse_config
 
     torch.set_float32_matmul_precision("highest")
     hf_config = AutoConfig.from_pretrained(CHECKPOINT)
@@ -178,9 +178,9 @@ def test_unified_embedder_matches_the_reference_on_a_checkpoint():
     from transformers import AutoConfig, AutoImageProcessor
     from transformers.models.gemma4_unified.modeling_gemma4_unified import Gemma4UnifiedVisionEmbedder as HFEmbedder
 
-    from freetoken.mm.config import MultimodalConfig
-    from freetoken.mm.processors.gemma4 import Gemma4UnifiedMMProcessor
-    from freetoken.models.gemma4 import parse_config
+    from kernel_inference.mm.config import MultimodalConfig
+    from kernel_inference.mm.processors.gemma4 import Gemma4UnifiedMMProcessor
+    from kernel_inference.models.gemma4 import parse_config
 
     torch.set_float32_matmul_precision("highest")
     hf_config = AutoConfig.from_pretrained(UNIFIED_CHECKPOINT)

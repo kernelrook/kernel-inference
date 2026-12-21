@@ -8,7 +8,7 @@ import os
 import pytest
 import torch
 
-from freetoken.mm import MM_PAD_SHIFT_VALUE, mm_pad_value
+from kernel_inference.mm import MM_PAD_SHIFT_VALUE, mm_pad_value
 
 MODELS = [
     p
@@ -41,16 +41,16 @@ def _png(w, h):
 
 @pytest.fixture(scope="module", params=MODELS, ids=os.path.basename)
 def manager(request):
-    from freetoken.mm.processor import get_mm_processor
-    from freetoken.tokenizer.tokenize import TokenizeManager
-    from freetoken.utils.hf import load_tokenizer
+    from kernel_inference.mm.processor import get_mm_processor
+    from kernel_inference.tokenizer.tokenize import TokenizeManager
+    from kernel_inference.utils.hf import load_tokenizer
 
     return TokenizeManager(load_tokenizer(request.param), get_mm_processor(request.param))
 
 
 def _msg(images, n_parts=1):
-    from freetoken.core import SamplingParams
-    from freetoken.message import TokenizeMsg
+    from kernel_inference.core import SamplingParams
+    from kernel_inference.message import TokenizeMsg
 
     content = [{"type": "text", "text": "描述"}] + [{"type": "image"}] * n_parts
     return TokenizeMsg(
@@ -84,9 +84,9 @@ def test_same_image_same_hash_and_pad(manager):
 
 
 def test_image_max_tokens_clamps(manager):
-    from freetoken.mm.config import MultimodalConfig
-    from freetoken.mm.processor import get_mm_processor
-    from freetoken.tokenizer.tokenize import TokenizeManager
+    from kernel_inference.mm.config import MultimodalConfig
+    from kernel_inference.mm.processor import get_mm_processor
+    from kernel_inference.tokenizer.tokenize import TokenizeManager
 
     path = manager.tokenizer.name_or_path
     budgeted = TokenizeManager(manager.tokenizer, get_mm_processor(path, MultimodalConfig(image_max_tokens=2048)))
@@ -99,7 +99,7 @@ def test_count_prompt_tokens_counts_the_expanded_image(manager):
     import base64
     from types import SimpleNamespace
 
-    from freetoken.server.generation import count_prompt_tokens
+    from kernel_inference.server.generation import count_prompt_tokens
 
     png = _png(512, 512)
     messages = [{"role": "user", "content": [
@@ -117,10 +117,10 @@ def test_count_prompt_tokens_counts_the_expanded_image(manager):
 
 @pytest.mark.skipif(not os.path.exists(os.path.join(GEMMA, "config.json")), reason="FREETOKEN_GEMMA4_MODEL not set")
 def test_gemma_wraps_the_pad_span_in_boi_eoi():
-    from freetoken.mm.processor import get_mm_processor
-    from freetoken.tokenizer.tokenize import TokenizeManager
-    from freetoken.utils import cached_load_hf_config
-    from freetoken.utils.hf import load_tokenizer
+    from kernel_inference.mm.processor import get_mm_processor
+    from kernel_inference.tokenizer.tokenize import TokenizeManager
+    from kernel_inference.utils import cached_load_hf_config
+    from kernel_inference.utils.hf import load_tokenizer
 
     hf = cached_load_hf_config(GEMMA)
     r = TokenizeManager(load_tokenizer(GEMMA), get_mm_processor(GEMMA)).tokenize([_msg([_png(640, 400)])])[0]
@@ -134,10 +134,10 @@ def test_gemma_wraps_the_pad_span_in_boi_eoi():
 
 @pytest.mark.skipif(not os.path.exists(os.path.join(GEMMA, "config.json")), reason="FREETOKEN_GEMMA4_MODEL not set")
 def test_gemma_image_max_tokens_picks_a_smaller_soft_token_budget():
-    from freetoken.mm.config import MultimodalConfig
-    from freetoken.mm.processor import get_mm_processor
-    from freetoken.tokenizer.tokenize import TokenizeManager
-    from freetoken.utils.hf import load_tokenizer
+    from kernel_inference.mm.config import MultimodalConfig
+    from kernel_inference.mm.processor import get_mm_processor
+    from kernel_inference.tokenizer.tokenize import TokenizeManager
+    from kernel_inference.utils.hf import load_tokenizer
 
     tokenizer = load_tokenizer(GEMMA)
     default = TokenizeManager(tokenizer, get_mm_processor(GEMMA)).tokenize([_msg([_png(640, 400)])])[0]
@@ -148,11 +148,11 @@ def test_gemma_image_max_tokens_picks_a_smaller_soft_token_budget():
 
 @pytest.mark.skipif(not os.path.exists(os.path.join(GLM, "config.json")), reason="FREETOKEN_GLM53_MODEL not set")
 def test_glm_expands_the_image_token_between_the_template_wrappers():
-    from freetoken.mm.config import MultimodalConfig
-    from freetoken.mm.processor import get_mm_processor
-    from freetoken.tokenizer.tokenize import TokenizeManager
-    from freetoken.utils import cached_load_hf_config
-    from freetoken.utils.hf import load_tokenizer
+    from kernel_inference.mm.config import MultimodalConfig
+    from kernel_inference.mm.processor import get_mm_processor
+    from kernel_inference.tokenizer.tokenize import TokenizeManager
+    from kernel_inference.utils import cached_load_hf_config
+    from kernel_inference.utils.hf import load_tokenizer
 
     hf = cached_load_hf_config(GLM)
     tokenizer = load_tokenizer(GLM)
@@ -170,10 +170,10 @@ def test_glm_expands_the_image_token_between_the_template_wrappers():
 
 @pytest.mark.skipif(not os.path.exists(os.path.join(MUSE, "config.json")), reason="FREETOKEN_MUSE_MODEL not set")
 def test_muse_wraps_the_pad_span_in_image_start_end_and_clamps_to_a_token_maximum():
-    from freetoken.mm.config import MultimodalConfig
-    from freetoken.mm.processor import get_mm_processor
-    from freetoken.tokenizer.tokenize import TokenizeManager
-    from freetoken.utils.hf import load_tokenizer
+    from kernel_inference.mm.config import MultimodalConfig
+    from kernel_inference.mm.processor import get_mm_processor
+    from kernel_inference.tokenizer.tokenize import TokenizeManager
+    from kernel_inference.utils.hf import load_tokenizer
 
     tokenizer = load_tokenizer(MUSE)
     r = TokenizeManager(tokenizer, get_mm_processor(MUSE)).tokenize([_msg([_png(640, 400)])])[0]
@@ -195,11 +195,11 @@ def test_muse_wraps_the_pad_span_in_image_start_end_and_clamps_to_a_token_maximu
 
 @pytest.mark.skipif(not os.path.exists(os.path.join(MINIMAX, "config.json")), reason="FREETOKEN_MINIMAX_M3_MODEL not set")
 def test_minimax_wraps_the_pad_span_in_start_end_tokens():
-    from freetoken.mm.config import MultimodalConfig
-    from freetoken.mm.processor import get_mm_processor
-    from freetoken.mm.processors.minimax_m3 import IMAGE_END_ID, IMAGE_START_ID
-    from freetoken.tokenizer.tokenize import TokenizeManager
-    from freetoken.utils.hf import load_tokenizer
+    from kernel_inference.mm.config import MultimodalConfig
+    from kernel_inference.mm.processor import get_mm_processor
+    from kernel_inference.mm.processors.minimax_m3 import IMAGE_END_ID, IMAGE_START_ID
+    from kernel_inference.tokenizer.tokenize import TokenizeManager
+    from kernel_inference.utils.hf import load_tokenizer
 
     tokenizer = load_tokenizer(MINIMAX)
     # the processor hardcodes the wrapper ids the checkpoint config does not name
@@ -223,9 +223,9 @@ def test_minimax_wraps_the_pad_span_in_start_end_tokens():
 )
 def test_dsv4_expands_the_placeholder_into_the_reference_block():
     """The block carries one content pad id, and its length follows the reference's grid."""
-    from freetoken.mm.processor import get_mm_processor
-    from freetoken.tokenizer.tokenize import TokenizeManager
-    from freetoken.utils.hf import load_tokenizer
+    from kernel_inference.mm.processor import get_mm_processor
+    from kernel_inference.tokenizer.tokenize import TokenizeManager
+    from kernel_inference.utils.hf import load_tokenizer
 
     manager = TokenizeManager(load_tokenizer(DSV4), get_mm_processor(DSV4))
     # 640x480 through the reference: a 12x16 merge grid, so 206 tokens of rows and markers
@@ -249,9 +249,9 @@ def test_dsv4_expands_the_placeholder_into_the_reference_block():
 )
 def test_dsv4_two_images_take_two_blocks_and_the_second_is_shorter():
     """The second image sits at a different offset, so its block is a different length."""
-    from freetoken.mm.processor import get_mm_processor
-    from freetoken.tokenizer.tokenize import TokenizeManager
-    from freetoken.utils.hf import load_tokenizer
+    from kernel_inference.mm.processor import get_mm_processor
+    from kernel_inference.tokenizer.tokenize import TokenizeManager
+    from kernel_inference.utils.hf import load_tokenizer
 
     manager = TokenizeManager(load_tokenizer(DSV4), get_mm_processor(DSV4))
     raw = _png(320, 240)

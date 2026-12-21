@@ -24,12 +24,12 @@ _PY = os.path.join(_ROOT, "python")
 if _PY not in sys.path:
     sys.path.insert(0, _PY)
 
-from freetoken.message import UserMsg  # noqa: E402
-from freetoken.message.frontend import UserReply  # noqa: E402
-from freetoken.server import anthropic_api as A  # noqa: E402
-from freetoken.server.anthropic_models import AnthropicMessagesRequest  # noqa: E402
-from freetoken.server.function_call_parser import ToolCallItem  # noqa: E402
-from freetoken.server.generation import (  # noqa: E402
+from kernel_inference.message import UserMsg  # noqa: E402
+from kernel_inference.message.frontend import UserReply  # noqa: E402
+from kernel_inference.server import anthropic_api as A  # noqa: E402
+from kernel_inference.server.anthropic_models import AnthropicMessagesRequest  # noqa: E402
+from kernel_inference.server.function_call_parser import ToolCallItem  # noqa: E402
+from kernel_inference.server.generation import (  # noqa: E402
     ContentDelta,
     GenDone,
     GenResult,
@@ -284,7 +284,7 @@ def test_convert_merges_only_leading_system_messages():
 @pytest.mark.parametrize("system", [None, "stable instructions"])
 @pytest.mark.parametrize("count_tokens", [False, True])
 def test_appending_system_reminder_preserves_converted_prefix(system, count_tokens):
-    from freetoken.server.anthropic_models import AnthropicCountTokensRequest
+    from kernel_inference.server.anthropic_models import AnthropicCountTokensRequest
 
     data = {
         "model": "claude-x",
@@ -516,7 +516,7 @@ class FakeState:
 
 def _client(fake):
     from fastapi.testclient import TestClient
-    from freetoken.server import api_server
+    from kernel_inference.server import api_server
 
     api_server._GLOBAL_STATE = fake
     return TestClient(api_server.app)
@@ -580,7 +580,7 @@ def test_stream_request_error_is_invalid_request_not_internal():
     # A request-side failure raised mid-stream (template rejection / over-length prompt) must be
     # classified as invalid_request_error — matching the non-streaming path — not internal_error,
     # so Claude Code treats it as a client error rather than a server fault to retry. (codex P3)
-    from freetoken.server.generation import GenerationError
+    from kernel_inference.server.generation import GenerationError
 
     async def boom():
         raise GenerationError("prompt is too long: 8181 tokens > 7223 maximum",
@@ -798,7 +798,7 @@ def test_count_tokens_template_render_error_400():
 
 
 def test_count_tokens_inline_system_placement_error_is_400():
-    from freetoken.tokenizer.inline_system import InlineSystemError
+    from kernel_inference.tokenizer.inline_system import InlineSystemError
 
     client, _ = _count_client(_RaisingManager(InlineSystemError("missing tool results")))
     r = client.post("/v1/messages/count_tokens", json=_COUNT_BODY)
@@ -809,7 +809,7 @@ def test_count_tokens_inline_system_placement_error_is_400():
 def test_count_tokens_excluded_from_request_ring():
     # count_tokens never enters generation accounting; its latency (incl. first-touch tokenizer
     # load) must not land in the /v1/requests ring or the /v1/stats p95.
-    from freetoken.server import request_ring
+    from kernel_inference.server import request_ring
 
     request_ring.reset()
     client, _ = _count_client(_FakeTokenizeManager())
@@ -884,9 +884,9 @@ def test_frontend_tokenizer_concurrent_first_build_dedupes():
     import threading as _threading
     import time as _time
 
-    import freetoken.tokenizer.tokenize as _tok
-    import freetoken.utils as _utils
-    from freetoken.server.api_server import FrontendManager
+    import kernel_inference.tokenizer.tokenize as _tok
+    import kernel_inference.utils as _utils
+    from kernel_inference.server.api_server import FrontendManager
 
     calls = []
 
@@ -958,7 +958,7 @@ def test_tool_result_carries_the_wire_tool_use_id():
 
 def test_count_tokens_reads_the_real_manager_return_contract():
     import torch
-    from freetoken.tokenizer.tokenize import TokenizeManager
+    from kernel_inference.tokenizer.tokenize import TokenizeManager
 
     class _Tokenizer:
         def apply_chat_template(self, messages, **kwargs):

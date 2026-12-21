@@ -69,10 +69,10 @@ import pytest  # noqa: E402
 def test_layer_major_prefill_captures_the_target_rows_of_piece_aligned_chunks(tmp_path, monkeypatch, mode):
     """A chunk above one piece runs layer-major, so each target layer's capture sees the chunk piece by piece: the
     rows the head seeds from (and their positions) must be bitwise those of piece-aligned chunks."""
-    import freetoken.kernel.triton.dsv4.rows as rows_mod
-    import freetoken.layers.quantization.linear.unquantized as unq
-    import freetoken.models.deepseek_v41.engram as engram_mod
-    import freetoken.models.deepseek_v41.moe as moe_mod
+    import kernel_inference.kernel.triton.dsv4.rows as rows_mod
+    import kernel_inference.layers.quantization.linear.unquantized as unq
+    import kernel_inference.models.deepseek_v41.engram as engram_mod
+    import kernel_inference.models.deepseek_v41.moe as moe_mod
 
     from .harness import TinyEngine
 

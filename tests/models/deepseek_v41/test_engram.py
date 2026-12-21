@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 import torch
 
-from freetoken.models.deepseek_v41.args import DeepseekV41Args
-from freetoken.models.deepseek_v41.engram import EngramHash, bucket_primes, hash_multipliers
+from kernel_inference.models.deepseek_v41.args import DeepseekV41Args
+from kernel_inference.models.deepseek_v41.engram import EngramHash, bucket_primes, hash_multipliers
 
 from .common import VOCAB, requires_cuda, tiny_hf_config, write_tiny_checkpoint
 
@@ -77,7 +77,7 @@ def test_hash_matches_the_reference_across_a_prefill_decode_split():
 
 @requires_cuda
 def test_disk_table_matches_the_dequantized_shard(tmp_path):
-    from freetoken.models.deepseek_v41.engram_table import EngramDiskTable, engram_row_source
+    from kernel_inference.models.deepseek_v41.engram_table import EngramDiskTable, engram_row_source
 
     tensors = write_tiny_checkpoint(str(tmp_path))
     args = _args()
@@ -98,11 +98,11 @@ def test_disk_table_matches_the_dequantized_shard(tmp_path):
     table.flush(signal=False)
     assert torch.equal(table.lookup(40), oracle(rows))
     # the graph staging + flag protocol: capture a lookup, fill after the launch, replay
-    from freetoken.kernel.row_store import probe_wait_sync
+    from kernel_inference.kernel.row_store import probe_wait_sync
 
     table.wait_sync = probe_wait_sync("auto", torch.device("cuda"))
     if table.wait_sync:
-        from freetoken.kernel.row_store import alloc_sync_flag
+        from kernel_inference.kernel.row_store import alloc_sync_flag
 
         table.flag = alloc_sync_flag()
     dec_rows = hash.row_ids(ids[40 - 1 :], context=ids[: 40 - 1])[:, 0]
@@ -127,7 +127,7 @@ def test_disk_table_matches_the_dequantized_shard(tmp_path):
 def test_eager_staging_does_not_overwrite_an_in_flight_lookup(tmp_path):
     """The overlap scheduler stages batch k+1 while batch k's lookup copy is still queued behind
     the layers before the Engram layer (a sleep kernel here): batch k must read its own rows."""
-    from freetoken.models.deepseek_v41.engram_table import EngramDiskTable, engram_row_source
+    from kernel_inference.models.deepseek_v41.engram_table import EngramDiskTable, engram_row_source
 
     tensors = write_tiny_checkpoint(str(tmp_path))
     hash = EngramHash(_args(), list(range(VOCAB)), VOCAB)
@@ -162,7 +162,7 @@ def test_host_fills_a_graph_decode_step_from_a_worker_thread(tmp_path):
     change which rows are fetched."""
     from types import SimpleNamespace
 
-    from freetoken.models.deepseek_v41.engram_table import EngramDiskTable, EngramHost, engram_row_source
+    from kernel_inference.models.deepseek_v41.engram_table import EngramDiskTable, EngramHost, engram_row_source
 
     tensors = write_tiny_checkpoint(str(tmp_path))
     args = _args()
@@ -200,7 +200,7 @@ def test_host_fills_a_graph_decode_step_from_a_worker_thread(tmp_path):
 def test_host_surfaces_a_failed_deferred_fill_at_dispatch_exit(tmp_path):
     from types import SimpleNamespace
 
-    from freetoken.models.deepseek_v41.engram_table import EngramDiskTable, EngramHost, engram_row_source
+    from kernel_inference.models.deepseek_v41.engram_table import EngramDiskTable, EngramHost, engram_row_source
 
     write_tiny_checkpoint(str(tmp_path))
     args = _args()
@@ -232,9 +232,9 @@ def test_ftw_side_files_carry_the_tables_and_reopen(tmp_path):
     """An FTW conversion copies the shards holding the Engram tables next to it (the converter's
     ``ftw_side_files`` hook, which skips the HF index); the row source resolves the copies through
     their headers exactly like the HF shards, byte for byte."""
-    from freetoken.kernel.row_store import RowStore
-    from freetoken.models.deepseek_v41.engram_table import engram_row_source
-    from freetoken.models.deepseek_v41.weight import ftw_side_files
+    from kernel_inference.kernel.row_store import RowStore
+    from kernel_inference.models.deepseek_v41.engram_table import engram_row_source
+    from kernel_inference.models.deepseek_v41.weight import ftw_side_files
 
     src, out = tmp_path / "hf", tmp_path / "ftw"
     out.mkdir()
@@ -257,8 +257,8 @@ def test_ftw_side_files_carry_the_tables_and_reopen(tmp_path):
 
 def test_layer_gate_matches_the_reference():
     """``EngramLayer.forward`` against the reference ``Engram.forward`` (bf16 wkv, fp32 gate math)."""
-    from freetoken.distributed.info import set_tp_info, try_get_tp_info
-    from freetoken.models.deepseek_v41.engram import EngramLayer
+    from kernel_inference.distributed.info import set_tp_info, try_get_tp_info
+    from kernel_inference.models.deepseek_v41.engram import EngramLayer
 
     if try_get_tp_info() is None:
         set_tp_info(0, 1)
@@ -290,9 +290,9 @@ def test_layer_rows_invariant_gives_each_row_its_one_row_bits():
     """A speculative verify runs the Engram gate on several rows of one request (``rows_invariant``): every row must
     get the bits of a one-row decode step. The gate's torch reductions over the real width pick their order by the
     batch, which once broke DeepSeek-V4.1 spec decode exactness."""
-    from freetoken.distributed.info import set_tp_info, try_get_tp_info
-    from freetoken.kernel.triton.dsv4.rows import rows_invariant
-    from freetoken.models.deepseek_v41.engram import EngramLayer
+    from kernel_inference.distributed.info import set_tp_info, try_get_tp_info
+    from kernel_inference.kernel.triton.dsv4.rows import rows_invariant
+    from kernel_inference.models.deepseek_v41.engram import EngramLayer
 
     if try_get_tp_info() is None:
         set_tp_info(0, 1)
@@ -317,9 +317,9 @@ def test_layer_big_prefill_chunk_keeps_the_bits_and_peak_memory_of_pieces():
     """A prefill chunk above ``PREFILL_PIECE_ROWS`` rows runs the gate in pieces of that size: every row gets the bits
     the smaller chunks would give (a bigger --max-prefill-length keeps the output), and the fp32 ``[T, hc, dim]``
     temporaries -- a prefill chunk's largest -- stay at one piece's size instead of growing with the chunk."""
-    from freetoken.distributed.info import set_tp_info, try_get_tp_info
-    from freetoken.kernel.triton.dsv4.rows import PREFILL_PIECE_ROWS
-    from freetoken.models.deepseek_v41.engram import EngramLayer
+    from kernel_inference.distributed.info import set_tp_info, try_get_tp_info
+    from kernel_inference.kernel.triton.dsv4.rows import PREFILL_PIECE_ROWS
+    from kernel_inference.models.deepseek_v41.engram import EngramLayer
 
     if try_get_tp_info() is None:
         set_tp_info(0, 1)
@@ -360,7 +360,7 @@ def test_host_reads_a_prefills_rows_on_the_worker(tmp_path):
     table's flag. Two prefills in a row each read their own rows (the flag is consumed once per fill)."""
     from types import SimpleNamespace
 
-    from freetoken.models.deepseek_v41.engram_table import EngramDiskTable, EngramHost, engram_row_source
+    from kernel_inference.models.deepseek_v41.engram_table import EngramDiskTable, EngramHost, engram_row_source
 
     tensors = write_tiny_checkpoint(str(tmp_path))
     hash = EngramHash(_args(), list(range(VOCAB)), VOCAB)
@@ -391,8 +391,8 @@ def test_host_reads_a_prefills_rows_on_the_worker(tmp_path):
 def test_lookup_rows_pieces_equal_the_whole_lookup(tmp_path, monkeypatch):
     """A layer-major prefill reads a chunk's rows piece by piece through a piece-sized device buffer: the pieces,
     concatenated, are bit-identical to one lookup of the chunk."""
-    from freetoken.kernel.triton.dsv4 import rows as _rows
-    from freetoken.models.deepseek_v41.engram_table import EngramDiskTable, engram_row_source
+    from kernel_inference.kernel.triton.dsv4 import rows as _rows
+    from kernel_inference.models.deepseek_v41.engram_table import EngramDiskTable, engram_row_source
 
     monkeypatch.setattr(_rows, "PREFILL_PIECE_ROWS", 16)
     write_tiny_checkpoint(str(tmp_path))

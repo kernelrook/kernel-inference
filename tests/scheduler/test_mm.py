@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import torch
 
-from freetoken.message import MMItem
-from freetoken.mm.encoder_cache import EncoderCache
-from freetoken.scheduler.mm import (
+from kernel_inference.message import MMItem
+from kernel_inference.mm.encoder_cache import EncoderCache
+from kernel_inference.scheduler.mm import (
     cut_image_spans,
     mm_chunk_end,
     mm_rows_after,

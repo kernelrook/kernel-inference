@@ -1,6 +1,6 @@
 """Single-stream (bs=1) decode benchmark for any MoE model on any offload backend.
 
-Measures through the real serving path: for each backend the bench spawns ``ft serve``,
+Measures through the real serving path: for each backend the bench spawns ``ki serve``,
 sends a warmed chat request over /v1/chat/completions with ``stream=true``, and
 timestamps every SSE event as it arrives. Numbers therefore include the scheduler,
 detokenizer, and HTTP/SSE hop -- what a client actually sees -- not bare engine forwards.
@@ -101,7 +101,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     p.add_argument("--mem-ratio", type=float, default=0.9, help="target VRAM utilization")
     p.add_argument("--gpu", default=None,
-                   help="GPU for the serve: a UUID or nvidia-smi index (as ft serve --gpu)")
+                   help="GPU for the serve: a UUID or nvidia-smi index (as ki serve --gpu)")
     p.add_argument("--no-graph", action="store_true", help="eager decode instead of CUDA graph")
     p.add_argument(
         "--greedy",
@@ -175,7 +175,7 @@ def free_port() -> int:
 
 def serve_cmd(args: argparse.Namespace, backend: str, port: int) -> list[str]:
     cmd = [
-        sys.executable, "-m", "freetoken.cli", "serve",
+        sys.executable, "-m", "kernel_inference.cli", "serve",
         "--model", args.model,
         "--host", "127.0.0.1", "--port", str(port),
         "--moe-backend", backend,
@@ -297,7 +297,7 @@ def stream_generate(origin: str, model_id: str, problem: str, sampling: dict,
                     stamps.append(now)
                     pieces.append(text)
     if usage is None:
-        sys.exit("[bench] stream ended without a usage chunk; is this a FreeToken server?")
+        sys.exit("[bench] stream ended without a usage chunk; is this a Kernel-inference server?")
     return {"t0": t0, "stamps": stamps, "text": "".join(pieces), "usage": usage}
 
 

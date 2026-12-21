@@ -9,9 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from freetoken.attention import AttnType
-from freetoken.kvcache import resolve_pool_class
-from freetoken.models.config import KVCacheGroupSpec
+from kernel_inference.attention import AttnType
+from kernel_inference.kvcache import resolve_pool_class
+from kernel_inference.models.config import KVCacheGroupSpec
 
 
 def _spec(name, attn_type, *, mla=False, index_head_dim=0, sliding_window=None):
@@ -29,10 +29,10 @@ def _model_config(specs, **attrs):
 
 
 def test_resolve_pool_class_follows_attn_type():
-    from freetoken.kvcache.dsa_pool import DSAKVCache, MLAKVCache
-    from freetoken.kvcache.dsv4.v4_pool import DSV4PagedKVCache
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.kvcache.dsa_pool import DSAKVCache, MLAKVCache
+    from kernel_inference.kvcache.dsv4.v4_pool import DSV4PagedKVCache
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     cases = [
         ((_spec("full", AttnType.FULL),), MHAKVCache),
@@ -62,8 +62,8 @@ def _generic_config(num_page_override=None):
 
 
 def test_generic_kv_cost_and_solve_parity():
-    from freetoken.kvcache.base import spec_kv_bytes_per_token
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.kvcache.base import spec_kv_bytes_per_token
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     config = _generic_config()
     (spec,) = config.model_config.kv_cache_group_specs()
@@ -79,7 +79,7 @@ def test_generic_kv_cost_and_solve_parity():
 
 
 def _dsv4_config(num_page_override=None):
-    from freetoken.models.deepseek_v4.args import DeepseekV4Args
+    from kernel_inference.models.deepseek_v4.args import DeepseekV4Args
 
     args = DeepseekV4Args()
     return SimpleNamespace(
@@ -91,11 +91,11 @@ def _dsv4_config(num_page_override=None):
 
 
 def test_dsv4_kv_cost_and_floor_parity():
-    from freetoken.kvcache.dsv4.v4_cost_model import _dsv4_swa_ratio, _dsv4_window_floor_pages
-    from freetoken.kvcache.dsv4.v4_pool import DSV4PagedKVCache
+    from kernel_inference.kvcache.dsv4.v4_cost_model import _dsv4_swa_ratio, _dsv4_window_floor_pages
+    from kernel_inference.kvcache.dsv4.v4_pool import DSV4PagedKVCache
 
-    pytest.importorskip("freetoken.kvcache.dsv4.v4_cost_model")
-    from freetoken.kvcache.dsv4.v4_cost_model import dsv4_auto_cost_model
+    pytest.importorskip("kernel_inference.kvcache.dsv4.v4_cost_model")
+    from kernel_inference.kvcache.dsv4.v4_cost_model import dsv4_auto_cost_model
 
     config = _dsv4_config()
     P = 128
@@ -115,15 +115,15 @@ def test_dsv4_kv_cost_and_floor_parity():
 def test_startup_kv_budget_composition():
     # The engine-side budget must stay ratio*old - (old - new); a sign/order slip here
     # mis-sizes every model's startup KV pool with the whole CPU suite green.
-    from freetoken.engine.engine import _startup_kv_budget
+    from kernel_inference.engine.engine import _startup_kv_budget
 
     assert _startup_kv_budget(0.9, 1000, 400) == int(0.9 * 1000) - 600
     assert _startup_kv_budget(1.0, 1000, 1000) == 1000
 
 
 def test_generic_validate_rebuild_budget_check():
-    from freetoken.kvcache.base import CacheRebuildRejected
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.kvcache.base import CacheRebuildRejected
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     config = _generic_config()
     per_page, fixed, _, _ = MHAKVCache.kv_cost(config)
@@ -146,9 +146,9 @@ def test_generic_validate_rebuild_budget_check():
 
 
 def test_dsv4_validate_rebuild_floor():
-    from freetoken.kvcache.base import CacheRebuildRejected
-    from freetoken.kvcache.dsv4.v4_cost_model import _dsv4_window_floor_pages
-    from freetoken.kvcache.dsv4.v4_pool import DSV4PagedKVCache
+    from kernel_inference.kvcache.base import CacheRebuildRejected
+    from kernel_inference.kvcache.dsv4.v4_cost_model import _dsv4_window_floor_pages
+    from kernel_inference.kvcache.dsv4.v4_pool import DSV4PagedKVCache
 
     config = _dsv4_config()
     pool = object.__new__(DSV4PagedKVCache)  # floor path reads no instance state
@@ -164,9 +164,9 @@ def test_dsv4_validate_rebuild_floor():
 def test_rebuild_from_config_explicit_num_swa_pages_wins():
     # The explicit parameter must take precedence over config.swa_num_pages_override --
     # the engine's override write would otherwise mask a dropped parameter forever.
-    from freetoken.distributed import set_tp_info, try_get_tp_info
-    from freetoken.kvcache.dsv4.v4_cost_model import _dsv4_pool_sizes
-    from freetoken.kvcache.hybrid_swa_pool import _swa_paged_num_tokens, _swa_pool_floor
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.kvcache.dsv4.v4_cost_model import _dsv4_pool_sizes
+    from kernel_inference.kvcache.hybrid_swa_pool import _swa_paged_num_tokens, _swa_pool_floor
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)
@@ -183,7 +183,7 @@ def test_rebuild_from_config_explicit_num_swa_pages_wins():
     assert _swa_paged_num_tokens(swa_cfg, 11, num_swa_pages=explicit) == explicit + 1
     assert _swa_paged_num_tokens(swa_cfg, 11) == 999_999 + 1  # override path unchanged
 
-    from freetoken.kvcache.dsv4.v4_cost_model import _dsv4_window_floor_pages
+    from kernel_inference.kvcache.dsv4.v4_cost_model import _dsv4_window_floor_pages
 
     d_cfg = _dsv4_config()
     d_floor = _dsv4_window_floor_pages(d_cfg, d_cfg.page_size)
@@ -198,11 +198,11 @@ def test_rebuild_from_config_explicit_num_swa_pages_wins():
 def test_create_kv_pool_builds_the_right_family():
     import torch
 
-    from freetoken.distributed import set_tp_info, try_get_tp_info
-    from freetoken.kvcache import create_kv_pool
-    from freetoken.kvcache.hybrid_swa_pool import _swa_paged_num_tokens
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.kvcache import create_kv_pool
+    from kernel_inference.kvcache.hybrid_swa_pool import _swa_paged_num_tokens
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)
@@ -242,10 +242,10 @@ def test_create_kv_pool_builds_the_right_family():
 def test_linear_state_pool_prices_itself():
     # The GDN state pool is a sibling pool: the KV family's kv_cost excludes it and the
     # engine adds state_pool_bytes -- the sum must equal the old single-walk total.
-    from freetoken.kvcache.linear_state_pool import (
+    from kernel_inference.kvcache.linear_state_pool import (
         _linear_pool_num_slots, linear_state_bytes_per_req, state_pool_bytes,
     )
-    from freetoken.models.config import LinearGatedDeltaGroupConfig
+    from kernel_inference.models.config import LinearGatedDeltaGroupConfig
 
     group = LinearGatedDeltaGroupConfig(
         name="linear", layer_ids=(1, 3), num_key_heads=2, num_value_heads=4,
@@ -267,10 +267,10 @@ def test_validate_rebuild_targets_flow_by_kv_cost_signature():
     """The base template hands each family's kv_cost exactly the non-None target keys its
     signature declares: hybrid's pinned window flows through and changes the verdict;
     uniform pools never see keys they don't declare (no TypeError on the same call)."""
-    from freetoken.distributed import set_tp_info, try_get_tp_info
-    from freetoken.kvcache.base import CacheRebuildRejected
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache, _swa_pool_floor
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.distributed import set_tp_info, try_get_tp_info
+    from kernel_inference.kvcache.base import CacheRebuildRejected
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache, _swa_pool_floor
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     if try_get_tp_info() is None:
         set_tp_info(rank=0, size=1)

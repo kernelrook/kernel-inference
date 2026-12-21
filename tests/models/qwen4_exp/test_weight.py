@@ -14,17 +14,17 @@ import pytest
 import torch
 from safetensors.torch import save_file
 
-from freetoken.distributed import set_tp_info, try_get_tp_info
-from freetoken.kernel.aot_models import SUPPORTED_MODELS, expert_bank_row_bytes
-from freetoken.models.qwen4_exp.weight import (
+from kernel_inference.distributed import set_tp_info, try_get_tp_info
+from kernel_inference.kernel.aot_models import SUPPORTED_MODELS, expert_bank_row_bytes
+from kernel_inference.models.qwen4_exp.weight import (
     _ZERO_CENTERED_NORM_SUFFIXES,
     _DenseReader,
     iter_weights,
     load_ple_table,
     nvfp4_expert_spec,
 )
-from freetoken.models.register import get_model_spec
-from freetoken.moe.host_banks import HostBank, read_range_into
+from kernel_inference.models.register import get_model_spec
+from kernel_inference.moe.host_banks import HostBank, read_range_into
 
 from .common import LM, RADIXARK_NVFP4, hf_config, install_quant_config, meta_state_dict, mixed_precision_quant
 
@@ -489,7 +489,7 @@ def test_aot_entry_carries_the_checkpoint_geometry():
 
 
 def test_every_registry_architecture_is_claimed_by_an_aot_entry():
-    from freetoken.models.register import _MODEL_REGISTRY
+    from kernel_inference.models.register import _MODEL_REGISTRY
 
     claimed = {m.architecture for m in SUPPORTED_MODELS}
     claimed |= {a for m in SUPPORTED_MODELS for a in m.arch_aliases}

@@ -16,10 +16,10 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from freetoken.core import Req, SamplingParams
-from freetoken.distributed import set_tp_info, try_get_tp_info
-from freetoken.models.config import KVCacheGroupSpec
-from freetoken.scheduler.cache import CacheManager
+from kernel_inference.core import Req, SamplingParams
+from kernel_inference.distributed import set_tp_info, try_get_tp_info
+from kernel_inference.models.config import KVCacheGroupSpec
+from kernel_inference.scheduler.cache import CacheManager
 
 DEVICE = torch.device("cpu")
 
@@ -28,7 +28,7 @@ if try_get_tp_info() is None:
 
 
 def _swa_pool(ps: int, num_full_pages: int, num_swa_tokens: int):
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
 
     groups = (
         KVCacheGroupSpec(name="full", layer_ids=(1,), num_kv_heads=1, head_dim=8,
@@ -122,8 +122,8 @@ def test_chunked_prefill_conserves_swa_slots(ps):
 
 @pytest.mark.parametrize("ps", [8])
 def test_hybrid_chunk_donate_skips_unaligned_boundary(ps):
-    from freetoken.kvcache.linear_state_pool import LinearStatePool
-    from freetoken.models.config import LinearGatedDeltaGroupConfig
+    from kernel_inference.kvcache.linear_state_pool import LinearStatePool
+    from kernel_inference.models.config import LinearGatedDeltaGroupConfig
 
     g = LinearGatedDeltaGroupConfig(
         name="linear", layer_ids=(0,), num_key_heads=2, num_value_heads=4,

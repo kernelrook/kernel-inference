@@ -13,14 +13,14 @@ import torch
 from PIL import Image
 from safetensors.torch import save_file
 
-from freetoken.core import Batch
-from freetoken.engine.engine import Engine
-from freetoken.mm.config import MultimodalConfig
-from freetoken.mm.encoder_cache import EncoderCache
-from freetoken.mm.processors.deepseek_v41 import DeepseekV41MMProcessor
-from freetoken.models.deepseek_v41.config import VisionConfig
-from freetoken.scheduler.mm import mm_rows_after, plan_mm_batch
-from freetoken.utils.torch_utils import torch_dtype
+from kernel_inference.core import Batch
+from kernel_inference.engine.engine import Engine
+from kernel_inference.mm.config import MultimodalConfig
+from kernel_inference.mm.encoder_cache import EncoderCache
+from kernel_inference.mm.processors.deepseek_v41 import DeepseekV41MMProcessor
+from kernel_inference.models.deepseek_v41.config import VisionConfig
+from kernel_inference.scheduler.mm import mm_rows_after, plan_mm_batch
+from kernel_inference.utils.torch_utils import torch_dtype
 
 from .common import DIM, VOCAB, requires_cuda, tiny_text_config, write_tiny_checkpoint
 from .reference.vision import Aligner, ViT
@@ -107,8 +107,8 @@ def test_processor_patch_order_and_all_span_rows_are_embeddings():
 
 
 def test_text_only_skips_every_visual_parameter(tmp_path):
-    from freetoken.models.deepseek_v41.weight import iter_weights
-    from freetoken.mm.processor import get_mm_processor
+    from kernel_inference.models.deepseek_v41.weight import iter_weights
+    from kernel_inference.mm.processor import get_mm_processor
     from .test_engine_config import _engine_config
     _checkpoint(tmp_path)
     enabled = _engine_config(str(tmp_path), moe_strategy='offload')

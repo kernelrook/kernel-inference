@@ -8,10 +8,10 @@ from types import SimpleNamespace
 
 import torch
 
-from freetoken.core import Req, SamplingParams
-from freetoken.kvcache.linear_state_pool import LinearStatePool
-from freetoken.models.config import LinearGatedDeltaGroupConfig
-from freetoken.scheduler.cache import CacheManager
+from kernel_inference.core import Req, SamplingParams
+from kernel_inference.kvcache.linear_state_pool import LinearStatePool
+from kernel_inference.models.config import LinearGatedDeltaGroupConfig
+from kernel_inference.scheduler.cache import CacheManager
 
 PROMPT = [1, 2, 3, 4, 5, 6, 7, 8]
 

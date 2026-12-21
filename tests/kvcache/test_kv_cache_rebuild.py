@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import torch
 
-from freetoken.distributed import set_tp_info, try_get_tp_info
+from kernel_inference.distributed import set_tp_info, try_get_tp_info
 
 
 def _init_tp() -> None:
@@ -11,7 +11,7 @@ def _init_tp() -> None:
 
 
 def _mha_pool(num_pages=4):
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     _init_tp()
     return MHAKVCache(
@@ -47,7 +47,7 @@ def test_mha_rebuild_from_config_adds_the_dummy_page():
 
 
 def test_mla_and_dsa_rebuild_from_config_and_unit_bytes():
-    from freetoken.kvcache.dsa_pool import DSAKVCache, MLAKVCache
+    from kernel_inference.kvcache.dsa_pool import DSAKVCache, MLAKVCache
 
     latent, idx_dim, layers, n_idx = 80, 32, 2, 1
     mla = MLAKVCache(latent_dim=latent, num_layers=layers, num_pages=8, page_size=1,
@@ -66,7 +66,7 @@ def test_mla_and_dsa_rebuild_from_config_and_unit_bytes():
 
 
 def _hybrid_groups():
-    from freetoken.models.config import KVCacheGroupSpec
+    from kernel_inference.models.config import KVCacheGroupSpec
 
     full = KVCacheGroupSpec(name="full", layer_ids=(0, 2), num_kv_heads=8, head_dim=64, sliding_window=None)
     swa = KVCacheGroupSpec(name="swa", layer_ids=(1,), num_kv_heads=8, head_dim=64, sliding_window=128)
@@ -74,7 +74,7 @@ def _hybrid_groups():
 
 
 def test_hybrid_swa_rebuild_resizes_both_groups_preserves_identity():
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
 
     _init_tp()
     pool = HybridSWAKVCache(
@@ -123,8 +123,8 @@ def _swa_config(cache_type: str):
 def test_hybrid_swa_rebuild_from_config_derives_the_window_per_cache_type():
     """The window size the engine used to compute for the pool: ratio x full for radix,
     concurrency x window for naive."""
-    from freetoken.kvcache.hybrid_swa_pool import _naive_swa_num_tokens, _swa_paged_num_tokens
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.kvcache.hybrid_swa_pool import _naive_swa_num_tokens, _swa_paged_num_tokens
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
 
     _init_tp()
     for cache_type, expected in (
@@ -144,8 +144,8 @@ def test_hybrid_swa_rebuild_from_config_derives_the_window_per_cache_type():
 
 
 def test_linear_state_pool_rebuild_resizes_preserves_identity_and_dtypes():
-    from freetoken.kvcache.linear_state_pool import LinearStatePool
-    from freetoken.models.config import LinearGatedDeltaGroupConfig
+    from kernel_inference.kvcache.linear_state_pool import LinearStatePool
+    from kernel_inference.models.config import LinearGatedDeltaGroupConfig
 
     _init_tp()
     group = LinearGatedDeltaGroupConfig(
@@ -178,14 +178,14 @@ def test_dsv4_rebuild_from_config_builds_the_pool_sizes_and_attaches_the_table()
     the engine used to do -- and re-points full_loc_map at the shared page table."""
     from types import SimpleNamespace
 
-    from freetoken.kvcache.dsv4.v4_cost_model import _dsv4_pool_sizes
-    from freetoken.kvcache.dsv4.v4_cost_model import (
+    from kernel_inference.kvcache.dsv4.v4_cost_model import _dsv4_pool_sizes
+    from kernel_inference.kvcache.dsv4.v4_cost_model import (
         dsv4_kv_unit_bytes,
         dsv4_pool_sizes,
         dsv4_window_unit_bytes,
     )
-    from freetoken.kvcache.dsv4.v4_pool import DSV4PagedKVCache
-    from freetoken.models.deepseek_v4.args import DeepseekV4Args
+    from kernel_inference.kvcache.dsv4.v4_pool import DSV4PagedKVCache
+    from kernel_inference.models.deepseek_v4.args import DeepseekV4Args
 
     P, mrr = 128, 1
     args = DeepseekV4Args(
@@ -220,10 +220,10 @@ def test_dsv4_refresh_seq_state_tracks_page_table_width():
     the boot-width token_pool out of bounds. Mirrors Engine._refresh_seq_state."""
     from types import SimpleNamespace
 
-    from freetoken.engine.engine import Engine
-    from freetoken.utils import align_ceil
-    from freetoken.kvcache.dsv4.v4_pool import DSV4PagedKVCache
-    from freetoken.scheduler.table import TableManager
+    from kernel_inference.engine.engine import Engine
+    from kernel_inference.utils import align_ceil
+    from kernel_inference.kvcache.dsv4.v4_pool import DSV4PagedKVCache
+    from kernel_inference.scheduler.table import TableManager
 
     P, mrr = 128, 4
     config = SimpleNamespace(
@@ -263,10 +263,10 @@ def test_every_kv_pool_answers_the_sizing_surface():
     """The engine drives pre-pool sizing through these classmethods on whatever pool family
     the model resolved to. DSV4 must carry its OWN overrides (getattr would resolve to the
     base class and silently misprice the window floor if an override vanished)."""
-    from freetoken.kvcache.dsa_pool import DSAKVCache, MLAKVCache
-    from freetoken.kvcache.dsv4.v4_pool import DSV4PagedKVCache
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.kvcache.dsa_pool import DSAKVCache, MLAKVCache
+    from kernel_inference.kvcache.dsv4.v4_pool import DSV4PagedKVCache
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     for cls in (MHAKVCache, MLAKVCache, DSAKVCache, HybridSWAKVCache, DSV4PagedKVCache):
         for hook in ("kv_cost", "solve_num_pages", "min_kv_tokens", "validate_rebuild"):
@@ -278,10 +278,10 @@ def test_every_kv_pool_answers_the_sizing_surface():
 def test_every_kv_pool_answers_the_rebuild_surface():
     """The engine drives every pool through this one surface; a pool that skips an
     implementation must fail loudly at import/instantiation, not at rebuild time."""
-    from freetoken.kvcache.dsa_pool import DSAKVCache, MLAKVCache
-    from freetoken.kvcache.dsv4.v4_pool import DSV4PagedKVCache
-    from freetoken.kvcache.hybrid_swa_pool import HybridSWAKVCache
-    from freetoken.kvcache.mha_pool import MHAKVCache
+    from kernel_inference.kvcache.dsa_pool import DSAKVCache, MLAKVCache
+    from kernel_inference.kvcache.dsv4.v4_pool import DSV4PagedKVCache
+    from kernel_inference.kvcache.hybrid_swa_pool import HybridSWAKVCache
+    from kernel_inference.kvcache.mha_pool import MHAKVCache
 
     for cls in (MHAKVCache, MLAKVCache, DSAKVCache, HybridSWAKVCache, DSV4PagedKVCache):
         assert not cls.__abstractmethods__, f"{cls.__name__}: {sorted(cls.__abstractmethods__)}"

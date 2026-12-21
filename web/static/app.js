@@ -1,4 +1,4 @@
-/* FreeToken Console — dashboard + placement + playground */
+/* Kernel-inference Console — dashboard + placement + playground */
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -133,7 +133,7 @@ async function refreshStats() {
       const tried = (status.tried || []).map((u) => `<code>${u}</code>`).join(" or ");
       setBadge("err", "engine unreachable");
       setBanner(
-        `No live <code>ft serve</code> at ${tried || "the default ports"}. ` +
+        `No live <code>ki serve</code> at ${tried || "the default ports"}. ` +
         `Start the engine, then this badge turns green.`
       );
       return;
@@ -171,7 +171,7 @@ async function refreshStats() {
     $("v-model").textContent = MODEL;
     $("v-model-meta").textContent =
       `${fmtInt(MODEL_CTX)} ctx · ${model.attn || "–"} · ${model.moe ? "MoE" : "dense"}`;
-    $("brand-sub").textContent = `FreeToken · ${MODEL}`;
+    $("brand-sub").textContent = `Kernel-inference · ${MODEL}`;
     $("chat-input").placeholder = `Message ${MODEL}…`;
     $("v-version").textContent = "v" + (health.version || "?") + " · " + (health.maintenance || cache?.state || "");
     $("v-uptime").textContent = fmtUptime(stats.uptime_s ?? health.uptime_s);
@@ -751,15 +751,15 @@ function mxRunDocument() {
     moe_hybrid_max_fetch: geo.moe_hybrid_max_fetch != null ? geo.moe_hybrid_max_fetch : null,
     moe_freq_decay_interval: geo.moe_freq_decay_interval != null ? geo.moe_freq_decay_interval : null,
     moe_freq_protect_frac: geo.moe_freq_protect_frac != null ? geo.moe_freq_protect_frac : null,
-    freq_init: "engine-lifetime counters; restart ft serve for zeros",
-    initial_cache: "engine-lifetime occupancy; restart ft serve for a cold start",
+    freq_init: "engine-lifetime counters; restart ki serve for zeros",
+    initial_cache: "engine-lifetime occupancy; restart ki serve for a cold start",
     warmup: "engine CUDA-graph warmup only; bench does not extra-warmup",
     gpu: gpu.name || null,
     attention_backend: geo.attention_backend || null,
     attn: model.attn || null,
   };
   const meta = {
-    schema: "freetoken.metrics-run.v1",
+    schema: "kernel_inference.metrics-run.v1",
     saved_at: new Date().toISOString(),
     started_at: mxRun.t0 ? new Date(mxRun.t0).toISOString() : null,
     held_constant: held,
@@ -782,10 +782,10 @@ function mxRunDocument() {
     `mean_decode_tps: ${meta.mean_decode_tps}`,
     "---",
     "",
-    "# FreeToken placement-policy series",
+    "# Kernel-inference placement-policy series",
     "",
     "Compare two saves only when every `held_constant` field matches except `moe_cache_policy`.",
-    "Restart `ft serve` between policies so GPU occupancy and frequency counters start equal.",
+    "Restart `ki serve` between policies so GPU occupancy and frequency counters start equal.",
     "",
     "One row per metrics sample. Graph UI shows the last 80 points; this table is the current run.",
     "",
@@ -847,7 +847,7 @@ function saveMxRun() {
   const doc = mxRunDocument();
   const policy = ((doc.meta.held_constant && doc.meta.held_constant.moe_cache_policy) || "policy")
     .replace(/[^a-z0-9+_-]/gi, "");
-  const base = `freetoken-run-${policy}-${stampMxRunFile()}`;
+  const base = `kernel-inference-run-${policy}-${stampMxRunFile()}`;
   const blob = new Blob([doc.markdown], { type: "text/markdown;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
